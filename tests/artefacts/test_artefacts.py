@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from artefacts.attestation import issue_attestation, verify_attestation
 from artefacts.confirmation import content_hash, issue_confirmation, verify_confirmation
 from artefacts.keys import generate_private_key, public_key_from_text, public_key_to_text
 from artefacts.mandate import Mandate, issue_mandate, verify_mandate
@@ -145,3 +146,17 @@ def test_confirmation_round_trip() -> None:
 def test_content_hash_ignores_key_order_and_detects_changes() -> None:
     assert content_hash({"a": 1, "b": 2}) == content_hash({"b": 2, "a": 1})
     assert content_hash({"a": 1, "b": 2}) != content_hash({"a": 1, "b": 3})
+
+
+def test_attestation_binds_data_to_its_issuer() -> None:
+    provider_key = generate_private_key()
+    report = {"provider": "Blau Invest", "end_value": "18250.40"}
+    token = issue_attestation(report, issuer_id="blau", issuer_key=provider_key, now=NOW)
+
+    def registered(key_id: str) -> Ed25519PublicKey | None:
+        return provider_key.public_key() if key_id == "blau" else None
+
+    verify_attestation(token, report, resolve_key=registered, now=NOW)
+    with expect_error(ArtefactErrorCode.MISMATCH):
+        flattered = report | {"end_value": "28250.40"}
+        verify_attestation(token, flattered, resolve_key=registered, now=NOW)
