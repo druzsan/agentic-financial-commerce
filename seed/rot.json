@@ -6,6 +6,14 @@
     "supervisor": "BaFin",
     "register_number": "DEMO-100002"
   },
+  "about": {
+    "summary": "Rot Invest ist das Wertpapierhaus eines öffentlich-rechtlichen Bankenverbunds. Seit 1918 legt das Haus Fonds auf, heute für rund 5,5 Millionen Depotkunden, vom weltweiten Aktienfonds bis zum Immobilienfonds. Ansprechpartner vor Ort sind rund 350 Partnerinstitute.",
+    "founded": 1918,
+    "customers_million": "5.5",
+    "assets_billion_eur": "410",
+    "client_groups": "Privatanleger, Kommunen, Versorgungswerke und Unternehmen",
+    "partner_banks": 350
+  },
   "depot_models": [
     {
       "id": "rotdepot",
@@ -23,7 +31,8 @@
       "product_class": "managed_equity_fund",
       "ter": "1.48",
       "buy_cost": "3.75",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "9300"
     },
     {
       "isin": "XX0000000202",
@@ -32,7 +41,8 @@
       "product_class": "managed_equity_fund",
       "ter": "1.42",
       "buy_cost": "5.26",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "4100"
     },
     {
       "isin": "XX0000000203",
@@ -41,7 +51,8 @@
       "product_class": "real_estate_fund",
       "ter": "1.05",
       "buy_cost": "5.26",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "16900"
     },
     {
       "isin": "XX0000000204",
@@ -51,7 +62,8 @@
       "tracked_index": "MSCI World",
       "ter": "0.30",
       "buy_cost": "1.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "2900"
     },
     {
       "isin": "XX0000000001",
@@ -61,7 +73,8 @@
       "tracked_index": "MSCI World",
       "ter": "0.20",
       "buy_cost": "1.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "78000"
     },
     {
       "isin": "XX0000000003",
@@ -71,7 +84,8 @@
       "tracked_index": "MSCI Emerging Markets",
       "ter": "0.18",
       "buy_cost": "1.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "23000"
     },
     {
       "isin": "XX0000000004",
@@ -81,7 +95,8 @@
       "tracked_index": "MSCI Emerging Markets",
       "ter": "0.25",
       "buy_cost": "1.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "6400"
     }
   ]
 }

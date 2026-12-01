@@ -31,7 +31,7 @@ from gateway.domain.orders import OrderSide
 from gateway.domain.products import Product
 from gateway.domain.simulation import Position, Simulation
 from gateway.ports import Clock
-from gateway.settings import DepotModel, Seed
+from gateway.settings import About, DepotModel, Seed
 
 MANDATE_HEADER = "agent-mandate"
 PROOF_HEADER = "agent-proof"
@@ -51,6 +51,22 @@ class SignedProfile(BaseModel):
     profile: ProviderProfile
     token: str
     """The profile as a signed token, to be verified against the trust register."""
+
+
+class Portrait(BaseModel):
+    """The provider in its own words, with the key figures behind them."""
+
+    provider_id: str
+    provider_name: str
+    colour: str
+    about: About
+    notice: str
+
+
+class AttestedPortrait(BaseModel):
+    portrait: Portrait
+    attestation: str
+    """Signature of the provider over the portrait, to be verified against the trust register."""
 
 
 class SimulationReport(BaseModel):
@@ -94,6 +110,29 @@ def public_server(
         return SignedProfile(
             profile=profile, token=issue_provider_profile(profile, provider_key, now=now)
         )
+
+    @server.tool()
+    async def get_provider_portrait() -> AttestedPortrait:
+        """How this provider presents itself, for introducing it to a customer.
+
+        A short summary in German that may be quoted as the provider's own statement, and key
+        figures: founding year, customers, assets, client groups, partner banks. Facts for
+        comparing depots and products come from the other tools.
+        """
+        portrait = Portrait(
+            provider_id=seed.provider.id,
+            provider_name=seed.provider.name,
+            colour=seed.provider.colour,
+            about=seed.about,
+            notice=DEMO_NOTICE,
+        )
+        attestation = issue_attestation(
+            portrait.model_dump(mode="json"),
+            issuer_id=seed.provider.id,
+            issuer_key=provider_key,
+            now=clock(),
+        )
+        return AttestedPortrait(portrait=portrait, attestation=attestation)
 
     @server.tool()
     async def list_depot_models() -> list[DepotModel]:

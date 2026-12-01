@@ -6,6 +6,14 @@
     "supervisor": "BaFin",
     "register_number": "DEMO-100001"
   },
+  "about": {
+    "summary": "Blau Invest ist die Fondsgesellschaft eines genossenschaftlichen Bankenverbunds. Seit 1956 verwaltet sie Vermögen für Privatanleger und institutionelle Kunden und ist für aktiv gemanagte Aktien-, Misch- und Immobilienfonds bekannt. Beratung vor Ort bieten rund 700 Partnerbanken.",
+    "founded": 1956,
+    "customers_million": "5.2",
+    "assets_billion_eur": "480",
+    "client_groups": "Privatanleger, Pensionskassen, Stiftungen und Versicherungen",
+    "partner_banks": 700
+  },
   "depot_models": [
     {
       "id": "blaudepot",
@@ -23,7 +31,8 @@
       "product_class": "managed_equity_fund",
       "ter": "1.45",
       "buy_cost": "5.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "14200"
     },
     {
       "isin": "XX0000000102",
@@ -32,7 +41,8 @@
       "product_class": "mixed_fund",
       "ter": "1.30",
       "buy_cost": "3.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "6800"
     },
     {
       "isin": "XX0000000103",
@@ -41,7 +51,8 @@
       "product_class": "real_estate_fund",
       "ter": "0.95",
       "buy_cost": "5.00",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "12500"
     },
     {
       "isin": "XX0000000001",
@@ -51,7 +62,8 @@
       "tracked_index": "MSCI World",
       "ter": "0.20",
       "buy_cost": "0.50",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "78000"
     },
     {
       "isin": "XX0000000002",
@@ -61,7 +73,8 @@
       "tracked_index": "MSCI World",
       "ter": "0.12",
       "buy_cost": "0.50",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "21000"
     },
     {
       "isin": "XX0000000003",
@@ -71,7 +84,8 @@
       "tracked_index": "MSCI Emerging Markets",
       "ter": "0.18",
       "buy_cost": "0.50",
-      "sell_cost": "0.00"
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "23000"
     }
   ]
 }

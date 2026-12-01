@@ -22,3 +22,5 @@ class Product(BaseModel):
     """Front load or order fee when buying, in percent of the amount."""
     sell_cost: Decimal = Decimal(0)
     """Order fee when selling, in percent of the amount."""
+    fund_volume_million_eur: Decimal | None = None
+    """Size of the fund, a common criterion when products are compared."""

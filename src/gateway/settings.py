@@ -41,6 +41,20 @@ class ProviderInfo(BaseModel):
     register_number: str
 
 
+class About(BaseModel):
+    """How the provider presents itself: a summary a person can be quoted, then key figures."""
+
+    model_config = ConfigDict(frozen=True)
+
+    summary: str
+    """Two or three sentences in German, written to be quoted to a customer."""
+    founded: int
+    customers_million: Decimal
+    assets_billion_eur: Decimal
+    client_groups: str
+    partner_banks: int | None
+
+
 class DepotModel(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -57,6 +71,7 @@ class Seed(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     provider: ProviderInfo
+    about: About
     depot_models: tuple[DepotModel, ...]
     products: tuple[Product, ...]
 
