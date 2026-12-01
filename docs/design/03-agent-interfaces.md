@@ -78,10 +78,43 @@ An agent describes a simple virtual portfolio and asks each provider what it wou
 worth there. Comparing the answers shows the real difference between providers: the same
 positions, different costs.
 
+The provider returns data, not pictures. The result is a JSON object; the agent renders charts
+and comparison tables in its own interface.
+
+### Supported cases
+
+Kept deliberately small:
+
+| Case | Input | Typical question |
+| --- | --- | --- |
+| Savings plan (Sparplan) | Product, monthly rate, years | "What would 100 € per month in an MSCI World product have become at each provider?" |
+| One-off investment (Einmalanlage) | Product, amount, years | "What would 5,000 € in the managed fund of Blau Invest and in that of Rot Invest have become?" |
+| Simple portfolio | Several positions of the two kinds above | "The same mix at each provider: where do the costs differ?" |
+
+### Result object
+
+| Part | Content | Use on the agent side |
+| --- | --- | --- |
+| Series | Per month: contributions, value | Line chart |
+| Costs | Totals split by type: depot fee, front load, order fees, product costs | Cost comparison table |
+| Summary | End value, sum of contributions, total costs, return per year | Headline figures |
+| Provider | Name, colour, link to the product documents | Attribution of the curve and the figures |
+| Notices | Mandatory warnings and method in German | Shown with the chart |
+| Signature | Signature over the result | Proof that the figures come from the provider |
+
+This is where brand presence happens without a website visit: the agent shows the provider's
+figures under the provider's name and colour, with its notices, and can prove their origin.
+
+Alternative not chosen: the provider delivers a rendered widget that the agent embeds. That gives
+the provider more control over the appearance, but depends on what each assistant supports and
+adds an attack surface on the customer's side. Data is portable across all agents.
+
+### Design
+
 | Aspect | Design |
 | --- | --- |
 | Input | List of positions (product, one-off amount or monthly rate), period |
-| Output | Value over time, contributions, costs split by type (depot fee, front load, order fees, product costs), mandatory notices |
+| Output | The result object above |
 | Scope | Only products the provider offers; unknown positions are reported, not replaced |
 | Method | Historical: actual past prices, all costs of this provider applied. No forecasts |
 | State | None. The portfolio is the input of one call; nothing is stored, no personal data |
