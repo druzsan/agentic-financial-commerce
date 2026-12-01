@@ -8,7 +8,8 @@ regulated financial products. This repository answers the question what a fund c
 build so that such agents can find it, trust it, open a depot and buy a fund, without breaking
 regulation and without bypassing the people who have to decide.
 
-**Status:** analysis and design are documented; the prototype is in preparation.
+**Status:** analysis and design are documented. The core of the provider side is implemented
+and tested; protocol adapter, mocks, customer agent and user interface follow.
 
 ## Line of reasoning
 
@@ -56,6 +57,31 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | Path | Content |
 | --- | --- |
 | `docs/` | Analysis, design documents, decision log, assumptions |
+| `src/artefacts/` | Signed artefacts shared by wallet, agent and provider: mandate, agent proof, confirmation |
+| `src/gateway/domain/` | Processes as state machines, policy engine with the rule set, audit trail |
+| `src/gateway/application/` | Use cases: authorisation, depot opening, orders |
+| `src/gateway/ports.py` | Interfaces to storage, wallet, screening and depot system |
+| `tests/` | Rules, processes and end-to-end scenarios against the core |
+
+## Reading the code
+
+A good order to read the core:
+
+1. `src/artefacts/mandate.py`: what a customer authorises.
+2. `src/gateway/domain/cases.py` and `orders.py`: the two processes as transition tables.
+3. `src/gateway/domain/rules.py`: every rule with its consequence and basis.
+4. `src/gateway/application/onboarding.py` and `orders.py`: how a request is checked, decided and recorded.
+5. `tests/gateway/test_scenarios.py`: the scenarios, including the manipulation attempts.
+
+## Running the tests
+
+Requires the tool versions in `.tool-versions` (Python and uv).
+
+```sh
+uv sync
+uv run pytest
+uv run ruff check . && uv run mypy
+```
 
 ## Language
 
