@@ -1,0 +1,9 @@
+[
+  {
+    "provider_id": "DEMO00BLAUINVEST0001",
+    "name": "Blau Invest",
+    "licence_scope": ["depot_business", "fund_distribution"],
+    "status": "active",
+    "domain": "http://gateway-blau:8000"
+  }
+]

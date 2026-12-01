@@ -1,0 +1,65 @@
+{
+  "provider": {
+    "id": "DEMO00BLAUINVEST0001",
+    "name": "Blau Invest",
+    "colour": "#1f4e9c",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100001"
+  },
+  "depot_models": [
+    {
+      "id": "blaudepot",
+      "name": "BlauDepot",
+      "description": "Fondsdepot für eigene Fonds und Indexprodukte.",
+      "opening_fee": "0.00",
+      "yearly_fee": "12.00"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000101",
+      "name": "BlauGlobal",
+      "issuer": "Blau Invest",
+      "product_class": "managed_equity_fund",
+      "ter": "1.45"
+    },
+    {
+      "isin": "XX0000000102",
+      "name": "BlauBalance",
+      "issuer": "Blau Invest",
+      "product_class": "mixed_fund",
+      "ter": "1.30"
+    },
+    {
+      "isin": "XX0000000103",
+      "name": "BlauImmo Deutschland",
+      "issuer": "Blau Invest",
+      "product_class": "real_estate_fund",
+      "ter": "0.95"
+    },
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.20"
+    },
+    {
+      "isin": "XX0000000002",
+      "name": "Trackwell MSCI World UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.12"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "ter": "0.18"
+    }
+  ]
+}
