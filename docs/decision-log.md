@@ -96,12 +96,12 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** SQLite (not a production path), document database (scale not needed), Camunda 8 (commercial licence, second modelling language), Durable Functions (Azure only). Overturned if the client already runs a workflow engine or if compliance requires processes modelled in BPMN
 - **Details:** [08](design/08-provider-architecture.md), [10](design/10-prototype-scope.md)
 
-## D-11 Demo mode — open
+## D-11 Demo mode — decided
 
 - **Question:** Live LLM or scripted run in the demo?
 - **Options:** live · scripted · recording
 - **Criteria:** reliability, credibility
-- **Chosen:** decided after the first complete run; both modes are built
+- **Chosen:** all three exist and show the same process: the user interface with a language model, the same interface without one (requests by suggested sentences), and a scripted run on the command line. The provider side is identical in all of them
 - **Details:** [10](design/10-prototype-scope.md)
 
 ## D-12 Languages — decided

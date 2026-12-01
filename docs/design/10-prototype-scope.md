@@ -165,9 +165,27 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 | Wallet presents signed credentials | The wallet mock returns the data over its interface |
 | Durable workflow engine | Explicit state machine, state in the database |
 | State change and audit event in one transaction | Separate transactions per storage call |
-| The agent understands free language | Requests are mapped to actions by keywords until the language model is connected |
+| The agent understands free language | With an API key through a language model; without one, requests are mapped to actions by keywords |
 | Light and dark appearance | Light only |
 | Keys in a hardware module, certificates from the register | Demo keys derived from fixed labels |
+
+## The customer agent and its language model
+
+The agent consists of four actions (compare, open a depot, place an order, ask for the status)
+and a language model that chooses among them. Three properties keep the model from becoming a
+risk:
+
+| Property | How it is achieved |
+| --- | --- |
+| The model sees no mandate, no key and no personal data | Tokens are attached to requests below the model; identity data flows from the wallet to the provider |
+| The model cannot widen what is possible | It can call the four actions only; their results are already verified against the trust register and the providers' signatures |
+| A misled model does limited damage | The provider checks every action against the mandate and trusts nothing the agent says |
+
+Tables and charts are produced by the actions as structured data and shown as they are. The
+model adds a short text and cannot alter the figures a customer sees.
+
+The model is told to propose but to act only on an explicit request. This instruction is a
+convenience, not a control: the control is the mandate.
 
 ## Out of scope
 

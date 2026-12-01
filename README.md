@@ -11,8 +11,8 @@ regulation and without bypassing the people who have to decide.
 **Status:** analysis and design are documented. Three providers and a look-alike run end to end
 in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, a customer
 agent that finds, verifies and compares the providers, opens a depot and buys, and a user
-interface with four views. The agent still understands requests by keywords; a language model
-follows.
+interface with four views. With an API key the agent understands free language through a
+language model; without one it maps requests to its actions by keywords.
 
 ## Line of reasoning
 
@@ -67,7 +67,7 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | `src/gateway/adapters/` | MCP tools for agents, REST for wallet and back office, PostgreSQL, HTTP clients |
 | `src/gateway/app.py` | Where everything is wired together |
 | `src/mocks/` | Stand-ins: wallet, trust register, screening, depot system; scripted personas |
-| `src/customer_agent/` | The customer's side: provider verification, MCP client, the agent's actions, web service and scripted run |
+| `src/customer_agent/` | The customer's side: provider verification, MCP client, the agent's actions, the language model on top of them, web service and scripted run |
 | `ui/` | The four views in German: Kundenagent, Wallet, Backoffice, Audit-Protokoll |
 | `seed/` | What makes a gateway instance a specific provider: profile, depot model, products, prices |
 | `migrations/` | Database schema as Alembic migrations, one table per migration |
@@ -87,6 +87,7 @@ A good order to read the core:
 6. `src/gateway/adapters/mcp_tools.py`: the same use cases as tools for agents.
 7. `src/gateway/domain/simulation.py`: the portfolio simulation as one pure function.
 8. `src/customer_agent/scripted.py`: the whole chain from the agent's point of view.
+9. `src/customer_agent/language.py`: what the language model may do, and what it never sees.
 
 ## Running the prototype
 
@@ -97,6 +98,9 @@ make up      # build and start everything
 make demo    # the scripted agent on the command line
 make down
 ```
+
+The language model is optional. To use it, copy `.env.example` to `.env` and enter an OpenAI
+API key. Without a key everything works; the chat then understands the suggested sentences.
 
 ### In the browser
 
@@ -111,8 +115,8 @@ http://localhost:8080 shows both sides of the process.
 
 A walk through all four scenarios:
 
-1. **Kundenagent:** "Vergleiche Depots für einen Sparplan". The look-alike is discarded; three
-   providers are compared.
+1. **Kundenagent:** "Vergleiche Depots für einen Sparplan", or with a language model any
+   sentence of your own. The look-alike is discarded; three providers are compared.
 2. "Eröffne ein Depot bei Blau Invest". The agent asks for a mandate.
 3. **Wallet:** sign the mandate. Back in the chat, repeat the request: the depot is opened
    without further questions.
@@ -123,6 +127,9 @@ A walk through all four scenarios:
    the case goes into review.
 7. **Backoffice:** decide the case. **Audit-Protokoll:** read what happened.
 8. **Wallet:** revoke the mandate. The next request of the agent is refused by the provider.
+9. **Wallet:** add a person of your own under "Neue Person anlegen". What you enter decides the
+   path: a minor or a US tax resident is rejected, a politically exposed person goes to the
+   back office, missing experience leads to a warning.
 
 ### On the command line
 
