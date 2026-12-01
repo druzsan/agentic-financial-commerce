@@ -9,9 +9,10 @@ build so that such agents can find it, trust it, open a depot and buy a fund, wi
 regulation and without bypassing the people who have to decide.
 
 **Status:** analysis and design are documented. Three providers and a look-alike run end to end
-in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, and a
-scripted customer agent that finds, verifies and compares the providers, opens a depot and
-buys. The user interface and the agent with a language model follow.
+in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, a customer
+agent that finds, verifies and compares the providers, opens a depot and buys, and a user
+interface with four views. The agent still understands requests by keywords; a language model
+follows.
 
 ## Line of reasoning
 
@@ -66,10 +67,12 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | `src/gateway/adapters/` | MCP tools for agents, REST for wallet and back office, PostgreSQL, HTTP clients |
 | `src/gateway/app.py` | Where everything is wired together |
 | `src/mocks/` | Stand-ins: wallet, trust register, screening, depot system; scripted personas |
-| `src/customer_agent/` | The customer's side: provider verification, MCP client, scripted run |
+| `src/customer_agent/` | The customer's side: provider verification, MCP client, the agent's actions, web service and scripted run |
+| `ui/` | The four views in German: Kundenagent, Wallet, Backoffice, Audit-Protokoll |
 | `seed/` | What makes a gateway instance a specific provider: profile, depot model, products, prices |
 | `migrations/` | Database schema as Alembic migrations, one table per migration |
 | `tools/` | How the price files were prepared |
+| `Makefile` | The common commands; `make help` lists them |
 | `tests/` | Rules, processes and end-to-end scenarios against the core |
 
 ## Reading the code
@@ -87,60 +90,74 @@ A good order to read the core:
 
 ## Running the prototype
 
-Requires Docker with Compose.
+Requires Docker with Compose and make.
 
 ```sh
-docker compose up -d --build
-docker compose run --rm agent
+make up      # build and start everything
+make demo    # the scripted agent on the command line
+make down
 ```
 
-The second command runs the scripted agent for the customer Anna:
+### In the browser
 
-1. It finds four listed providers, verifies them against the trust register and discards the
-   look-alike.
-2. It compares depot costs, comparable index products and the products only one provider has.
-3. It asks each provider to simulate the same savings plan and checks the signatures.
-4. With a mandate from the customer it opens a depot, buys inside the mandate, and places one
-   order above it that the customer approves in the wallet.
+http://localhost:8080 shows both sides of the process.
 
-A second argument chooses the provider; without it the agent's proposal is taken. Other
-customers take other paths:
+| View | Side | What it shows |
+| --- | --- | --- |
+| Kundenagent | Customer | The conversation with the agent: verified and discarded providers, the comparison, simulations as charts in the providers' colours, cases and orders |
+| Wallet | Customer | Identity data and customer profile, the mandate for the agent, approval requests of providers, notifications |
+| Backoffice | Provider | Cases the rules could not decide alone, with the rule and its legal basis |
+| Audit-Protokoll | Provider | Every event of a case and whether the hash chain is intact |
+
+A walk through all four scenarios:
+
+1. **Kundenagent:** "Vergleiche Depots für einen Sparplan". The look-alike is discarded; three
+   providers are compared.
+2. "Eröffne ein Depot bei Blau Invest". The agent asks for a mandate.
+3. **Wallet:** sign the mandate. Back in the chat, repeat the request: the depot is opened
+   without further questions.
+4. Buy for 200 € (inside the mandate, executed at once), then for 900 € (above it).
+5. **Wallet:** the provider's approval request appears; approve it. In the chat, ask for the
+   status.
+6. Choose the customer Bernd at the top right, give a mandate and open a depot at Blau Invest:
+   the case goes into review.
+7. **Backoffice:** decide the case. **Audit-Protokoll:** read what happened.
+8. **Wallet:** revoke the mandate. The next request of the agent is refused by the provider.
+
+### On the command line
+
+`make demo` runs the same chain as a script for the customer Anna, including the manipulation
+attempts (a skipped step, a revoked mandate). Other customers take other paths:
 
 ```sh
-docker compose run --rm agent python -m customer_agent.scripted anna blau    # at Blau Invest
-docker compose run --rm agent python -m customer_agent.scripted bernd blau   # review by the back office
-docker compose run --rm agent python -m customer_agent.scripted clara        # appropriateness warning
-docker compose run --rm agent python -m customer_agent.scripted dana         # rejected
+make demo customer=anna provider=blau    # at Blau Invest instead of the agent's proposal
+make demo customer=bernd provider=blau   # review by the back office
+make demo customer=clara                 # appropriateness warning
+make demo customer=dana                  # rejected
 ```
 
-What the provider side looks like while this runs:
+### Addresses
 
 | Address | Content |
 | --- | --- |
+| http://localhost:8080 | User interface |
 | http://localhost:8001/docs | REST interface of the gateway of Blau Invest: wallet callbacks, back office, audit (Rot Invest: 8002, Grau Broker: 8003) |
-| http://localhost:8001/backoffice/cases?status=in_review | Cases waiting for the back office |
-| http://localhost:8001/audit/{case_id} | Audit trail of a case with the result of the chain check |
 | http://localhost:8100/docs | The mocks: wallet, trust register, directory, screening, depot system |
+| http://localhost:8200/docs | The customer agent's web service |
 
-Agents reach the gateway through two MCP endpoints: `/public/mcp` without authority, and
+Agents reach a gateway through two MCP endpoints: `/public/mcp` without authority, and
 `/transactions/mcp`, where every request carries the mandate and a fresh agent proof in HTTP
 headers.
 
 ## Running the tests
 
-Requires the tool versions in `.tool-versions` (Python and uv).
+Requires the tool versions in `.tool-versions` (Python, uv, Node.js, pnpm).
 
 ```sh
-uv sync
-uv run pytest
-uv run ruff check . && uv run mypy
-```
-
-The storage adapters and the migrations are tested against the PostgreSQL of Docker Compose:
-
-```sh
-docker compose up -d postgres
-TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/postgres uv run pytest
+make init       # install dependencies
+make check      # formatting, lint rules and types, Python and user interface
+make test       # tests that need no database
+make test-all   # all tests, including migrations and storage against PostgreSQL
 ```
 
 ## Language

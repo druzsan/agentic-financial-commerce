@@ -142,7 +142,7 @@ One small web application with four views:
 | `lookalike` | Endpoint with an unverifiable identity |
 | `postgres` | Database |
 | `mocks` | Wallet, trust register, directory, screening, depot system |
-| `agent` | Customer agent with a small API for the chat view |
+| `agent` | Customer agent with a small web service for the chat view; also runs the scripted demo |
 | `ui` | The four views |
 
 ## Build order
@@ -165,6 +165,8 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 | Wallet presents signed credentials | The wallet mock returns the data over its interface |
 | Durable workflow engine | Explicit state machine, state in the database |
 | State change and audit event in one transaction | Separate transactions per storage call |
+| The agent understands free language | Requests are mapped to actions by keywords until the language model is connected |
+| Light and dark appearance | Light only |
 | Keys in a hardware module, certificates from the register | Demo keys derived from fixed labels |
 
 ## Out of scope
