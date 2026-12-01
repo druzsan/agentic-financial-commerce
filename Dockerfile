@@ -11,6 +11,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY seed ./seed
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN uv sync --frozen --no-dev
 
 EXPOSE 8000

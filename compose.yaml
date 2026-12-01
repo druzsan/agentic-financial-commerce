@@ -1,3 +1,25 @@
+# The same image runs every Python service; the command and the environment decide what it is.
+x-python: &python
+  image: agentic-financial-commerce:local
+  build: .
+
+# A gateway: migrate its database, load its price files, then serve.
+x-gateway: &gateway
+  <<: *python
+  command: >
+    sh -c "alembic upgrade head &&
+           python -m gateway.initialise &&
+           exec uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    mocks:
+      condition: service_started
+
+x-gateway-environment: &gateway-environment
+  GATEWAY_PRICES_DIR: /app/seed/prices
+  GATEWAY_MOCKS_URL: http://mocks:8000
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -13,41 +35,67 @@ services:
       timeout: 2s
       retries: 20
 
-  # Wallet, trust register, screening and depot system: everything outside the gateway.
+  # Wallet, trust register, directory, screening and depot system: everything outside the gateways.
   mocks:
-    image: agentic-financial-commerce:local # one image, three commands
-    build: .
+    <<: *python
     command: uvicorn mocks.app:create_app --factory --host 0.0.0.0 --port 8000
     environment:
       MOCKS_REGISTER_FILE: /app/seed/register.json
+      MOCKS_DIRECTORY_FILE: /app/seed/directory.json
     ports:
       - "8100:8000"
 
   gateway-blau:
-    image: agentic-financial-commerce:local # one image, three commands
-    build: .
-    command: uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000
+    <<: *gateway
     environment:
+      <<: *gateway-environment
       GATEWAY_SEED_FILE: /app/seed/blau.json
       GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/blau
-      GATEWAY_MOCKS_URL: http://mocks:8000
       GATEWAY_PUBLIC_URL: http://gateway-blau:8000
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mocks:
-        condition: service_started
     ports:
       - "8001:8000"
+
+  gateway-rot:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/rot.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rot
+      GATEWAY_PUBLIC_URL: http://gateway-rot:8000
+    ports:
+      - "8002:8000"
+
+  gateway-grau:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/grau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/grau
+      GATEWAY_PUBLIC_URL: http://gateway-grau:8000
+    ports:
+      - "8003:8000"
+
+  # A look-alike: the same software and a copy of Blau Invest's data, run by someone who does
+  # not hold Blau Invest's key and is not in the trust register.
+  lookalike:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/blau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/lookalike
+      GATEWAY_PUBLIC_URL: http://lookalike:8000
+      GATEWAY_SIGNING_KEY_LABEL: not-blau-invest
 
   # The scripted customer agent; started on demand:
   #   docker compose run --rm agent
   agent:
-    image: agentic-financial-commerce:local # one image, three commands
-    build: .
+    <<: *python
     command: python -m customer_agent.scripted
     environment:
       MOCKS_URL: http://mocks:8000
     depends_on:
       - gateway-blau
+      - gateway-rot
+      - gateway-grau
+      - lookalike
     profiles: ["agent"]
