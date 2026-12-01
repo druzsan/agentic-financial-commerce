@@ -11,7 +11,7 @@ regulation and without bypassing the people who have to decide.
 **Status:** analysis and design are documented. Three providers and a look-alike run end to end
 in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, a customer
 agent that finds, verifies and compares the providers, opens a depot and buys, and a user
-interface with four views. With an API key the agent understands free language through a
+interface with five views. With an API key the agent understands free language through a
 language model; without one it maps requests to its actions by keywords.
 
 ## Line of reasoning
@@ -68,7 +68,7 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | `src/gateway/app.py` | Where everything is wired together |
 | `src/mocks/` | Stand-ins: wallet, trust register, screening, depot system; scripted personas |
 | `src/customer_agent/` | The customer's side: provider verification, MCP client, the agent's actions, the language model on top of them, web service and scripted run |
-| `ui/` | The four views in German: Kundenagent, Wallet, Backoffice, Audit-Protokoll |
+| `ui/` | The five views in German: Kundenagent, Wallet, Personen, Backoffice, Audit-Protokoll |
 | `seed/` | What makes a gateway instance a specific provider: profile, depot model, products, prices |
 | `migrations/` | Database schema as Alembic migrations, one table per migration |
 | `tools/` | How the price files were prepared |

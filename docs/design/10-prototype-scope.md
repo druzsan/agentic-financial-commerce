@@ -144,7 +144,7 @@ One small web application with five views:
 | `postgres` | Database |
 | `mocks` | Wallet, trust register, directory, screening, depot system |
 | `agent` | Customer agent with a small web service for the chat view; also runs the scripted demo |
-| `ui` | The four views |
+| `ui` | The five views |
 
 ## Build order
 
