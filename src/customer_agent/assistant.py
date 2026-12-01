@@ -403,6 +403,9 @@ class Assistant:
         return mandate
 
     def _ask_for_mandate(self, request: str) -> Reply:
+        """Say that a mandate is needed, and offer to repeat the request once it exists."""
+        opening = self.case is None and self.chosen is not None
+        again = f"Eröffne ein Depot bei {self.chosen.name}" if opening and self.chosen else request
         return Reply(
             blocks=[
                 TextBlock(
@@ -410,7 +413,7 @@ class Assistant:
                     "was ich tun darf, für welche Produktklassen und bis zu welchem Betrag."
                 )
             ],
-            suggestions=[request],
+            suggestions=[again],
         )
 
     def _case_reply(self) -> Reply:
