@@ -100,3 +100,12 @@ services:
       - lookalike
     ports:
       - "8200:8000"
+
+  # The four views. They run in the browser and reach the services through the published ports.
+  ui:
+    build: ./ui
+    depends_on:
+      - agent
+    ports:
+      - "8080:80"
+
