@@ -7,6 +7,7 @@ company, target picture 2030.
 | --- | --- |
 | [decision-log.md](decision-log.md) | All decisions in short form |
 | [assumptions.md](assumptions.md) | Assumptions behind concept and prototype |
+| [ist-analyse.md](ist-analyse.md) | How a depot is opened today: steps, proofs, rules, friction, roles |
 | [design/01-client-archetype.md](design/01-client-archetype.md) | Reference companies and the fictional client |
 | [design/02-advice-boundary.md](design/02-advice-boundary.md) | Where advice happens and who decides |
 | [design/03-agent-interfaces.md](design/03-agent-interfaces.md) | Protocol options, machine-readable presence, load |
