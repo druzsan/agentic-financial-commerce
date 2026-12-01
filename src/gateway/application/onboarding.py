@@ -168,7 +168,9 @@ class OnboardingService:
     ) -> tuple[Mandate, Case]:
         mandate = await self.authorizer.authorize(credentials)
         case = await self._load(case_id)
-        if case.mandate_id != mandate.id:
+        # A case belongs to the customer, not to the mandate that started it: the customer may
+        # replace a mandate by another one, and the agent continues with the new one.
+        if case.customer_id != mandate.customer_id:
             raise AccessDenied(DenialReason.NOT_YOUR_CASE)
         return mandate, case
 

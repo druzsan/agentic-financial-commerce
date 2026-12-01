@@ -46,6 +46,10 @@ ORDER_PROCESS = StateMachine[OrderStatus, OrderEvent](
         (OrderStatus.PROPOSED, OrderEvent.REJECTED): OrderStatus.REJECTED,
         (OrderStatus.AWAITING_CUSTOMER, OrderEvent.CONFIRMED): OrderStatus.EXECUTED,
         (OrderStatus.AWAITING_CUSTOMER, OrderEvent.CANCELLED): OrderStatus.CANCELLED,
+        # The agent repeats a waiting order, for example with a new mandate: it is checked again.
+        (OrderStatus.AWAITING_CUSTOMER, OrderEvent.COVERED): OrderStatus.EXECUTED,
+        (OrderStatus.AWAITING_CUSTOMER, OrderEvent.STEP_UP_REQUIRED): OrderStatus.AWAITING_CUSTOMER,
+        (OrderStatus.AWAITING_CUSTOMER, OrderEvent.REJECTED): OrderStatus.REJECTED,
     }
 )
 
@@ -54,6 +58,7 @@ class Order(BaseModel):
     id: str
     case_id: str
     mandate_id: str
+    """The mandate the order was last checked against; its budget is the one that counts."""
     isin: str
     side: OrderSide
     amount: Decimal

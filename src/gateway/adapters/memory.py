@@ -39,6 +39,9 @@ class InMemoryOrders:
     async def list_for_mandate(self, mandate_id: str) -> Sequence[Order]:
         return [order for order in self._orders.values() if order.mandate_id == mandate_id]
 
+    async def list_for_case(self, case_id: str) -> Sequence[Order]:
+        return [order for order in self._orders.values() if order.case_id == case_id]
+
 
 @dataclass
 class InMemoryAuditLog:

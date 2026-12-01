@@ -74,7 +74,7 @@ class OrderService:
         """Place an order. Executed at once if the mandate covers it, otherwise it waits."""
         mandate = await self.authorizer.authorize(credentials)
         case = await self._load_case(case_id)
-        if case.mandate_id != mandate.id:
+        if case.customer_id != mandate.customer_id:
             raise AccessDenied(DenialReason.NOT_YOUR_CASE)
         if case.status is not CaseStatus.OPENED or case.profile is None:
             await self.audit.append(
@@ -90,11 +90,23 @@ class OrderService:
         if amount <= 0:
             raise ValueError("amount must be positive")
 
-        earlier = await self.orders.list_for_mandate(mandate.id)
+        # The same order still waiting for the customer is checked again instead of being
+        # placed twice: the mandate presented now may cover what an earlier one did not.
+        waiting = next(
+            (
+                order
+                for order in await self.orders.list_for_case(case.id)
+                if order.status is OrderStatus.AWAITING_CUSTOMER
+                and (order.isin, order.side, order.amount) == (isin, side, amount)
+            ),
+            None,
+        )
         purchases = (
             order.amount
-            for order in earlier
-            if order.side is OrderSide.BUY and order.status in BUDGET_RELEVANT
+            for order in await self.orders.list_for_mandate(mandate.id)
+            if order.side is OrderSide.BUY
+            and order.status in BUDGET_RELEVANT
+            and order.id != (waiting.id if waiting else None)
         )
         decision = evaluate(
             ORDER_RULES,
@@ -108,20 +120,32 @@ class OrderService:
             ),
         )
         now = self.clock()
-        order = Order(
-            id=self.new_id(),
-            case_id=case.id,
-            mandate_id=mandate.id,
-            isin=isin,
-            side=side,
-            amount=amount,
-            status=OrderStatus.PROPOSED,
-            findings=decision.findings,
-            created_at=now,
-            updated_at=now,
-        )
+        if waiting:
+            # The open question to the customer is taken back; if one remains, it is asked anew.
+            await self.wallet.withdraw_confirmation_request(waiting.id)
+            order = waiting.model_copy(
+                update={"mandate_id": mandate.id, "findings": decision.findings, "updated_at": now}
+            )
+        else:
+            order = Order(
+                id=self.new_id(),
+                case_id=case.id,
+                mandate_id=mandate.id,
+                isin=isin,
+                side=side,
+                amount=amount,
+                status=OrderStatus.PROPOSED,
+                findings=decision.findings,
+                created_at=now,
+                updated_at=now,
+            )
         event = EVENT_FOR_OUTCOME.get(decision.outcome, OrderEvent.REJECTED)
-        record = {"outcome": decision.outcome.value, "rules": decision.rule_ids}
+        record = {
+            "outcome": decision.outcome.value,
+            "rules": decision.rule_ids,
+            "mandate_id": mandate.id,
+            "checked_again": waiting is not None,
+        }
         if event is OrderEvent.COVERED:
             order = await self._execute(order, case, event, Actor.AGENT, record)
         else:
@@ -143,7 +167,8 @@ class OrderService:
     async def get_order(self, credentials: AgentCredentials, order_id: str) -> OrderView:
         mandate = await self.authorizer.authorize(credentials)
         order = await self._load_order(order_id)
-        if order.mandate_id != mandate.id:
+        case = await self._load_case(order.case_id)
+        if case.customer_id != mandate.customer_id:
             raise AccessDenied(DenialReason.NOT_YOUR_CASE)
         return order_view(order)
 

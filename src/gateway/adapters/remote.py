@@ -60,6 +60,12 @@ class RemoteWallet:
         )
         response.raise_for_status()
 
+    async def withdraw_confirmation_request(self, subject_id: str) -> None:
+        response = await self.http.post(
+            "/wallet/confirmation-requests/withdrawal", json={"subject_id": subject_id}
+        )
+        response.raise_for_status()
+
 
 @dataclass(frozen=True)
 class RemoteScreening:

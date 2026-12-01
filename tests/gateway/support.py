@@ -74,6 +74,9 @@ class FakeWallet:
     async def request_confirmation(self, request: ConfirmationRequest) -> None:
         self.requests.append(request)
 
+    async def withdraw_confirmation_request(self, subject_id: str) -> None:
+        self.requests = [r for r in self.requests if r.subject_id != subject_id]
+
 
 class FakeScreening:
     async def screen(self, identity: Identity) -> ScreeningResult:

@@ -79,6 +79,12 @@ class RequestStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
     DECLINED = "declined"
+    WITHDRAWN = "withdrawn"
+    """Taken back by the provider; the customer no longer has to decide."""
+
+
+class Withdrawal(BaseModel):
+    subject_id: str
 
 
 class ConfirmationRequest(BaseModel):
@@ -227,6 +233,19 @@ def wallet_router(wallet: Wallet) -> APIRouter:
             }
         )
         wallet.requests[request.id] = request
+
+    @router.post("/confirmation-requests/withdrawal")
+    async def withdraw_request(body: Withdrawal, provider_id: provider) -> None:
+        """A provider takes back its own open requests about one subject."""
+        for request in wallet.requests.values():
+            if (
+                request.provider_id == provider_id
+                and request.subject_id == body.subject_id
+                and request.status is RequestStatus.PENDING
+            ):
+                wallet.requests[request.id] = request.model_copy(
+                    update={"status": RequestStatus.WITHDRAWN}
+                )
 
     # --- used by the customer ---
 

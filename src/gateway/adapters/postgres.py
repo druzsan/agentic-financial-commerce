@@ -154,6 +154,13 @@ class PostgresOrders:
             )
             return [Order.model_validate(document) for document in documents]
 
+    async def list_for_case(self, case_id: str) -> Sequence[Order]:
+        async with self.engine.connect() as connection:
+            documents = await connection.scalars(
+                select(orders_table.c.document).where(orders_table.c.case_id == case_id)
+            )
+            return [Order.model_validate(document) for document in documents]
+
 
 @dataclass(frozen=True)
 class PostgresAuditLog:

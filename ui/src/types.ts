@@ -189,7 +189,7 @@ export interface ConfirmationRequest {
   provider_name: string
   summary: string
   reasons: string[]
-  status: 'pending' | 'approved' | 'declined'
+  status: 'pending' | 'approved' | 'declined' | 'withdrawn'
 }
 
 // --- provider back office ---

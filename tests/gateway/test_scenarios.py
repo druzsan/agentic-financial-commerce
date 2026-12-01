@@ -159,13 +159,36 @@ async def test_a_mandate_without_depot_opening_cannot_start_a_case(world: World)
     assert denied.value.reason is DenialReason.OPERATION_NOT_IN_MANDATE
 
 
-async def test_another_mandate_cannot_touch_the_case(world: World) -> None:
+async def test_another_customers_mandate_cannot_touch_the_case(world: World) -> None:
     annas = world.mandate("anna")
-    case = await world.onboarding.start_case(world.credentials(annas), "standard")
-    bernds = world.mandate("bernd")
-    with pytest.raises(AccessDenied) as denied:
-        await world.onboarding.identify(world.credentials(bernds), case.case_id)
-    assert denied.value.reason is DenialReason.NOT_YOUR_CASE
+    case_id = await world.open_depot_for(annas)
+    order = await world.orders.place_order(
+        world.credentials(annas), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("200")
+    )
+
+    bernds = world.credentials(world.mandate("bernd"))
+    for attempt in (
+        world.onboarding.get_case(world.credentials(world.mandate("bernd")), case_id),
+        world.orders.place_order(bernds, case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("1")),
+        world.orders.get_order(world.credentials(world.mandate("bernd")), order.order_id),
+    ):
+        with pytest.raises(AccessDenied) as denied:
+            await attempt
+        assert denied.value.reason is DenialReason.NOT_YOUR_CASE
+
+
+async def test_the_customer_can_continue_with_a_new_mandate(world: World) -> None:
+    first = world.mandate("anna")
+    case_id = await world.open_depot_for(first)
+    world.wallet.revoked.add(first.id)
+
+    second = world.mandate("anna")
+    case = await world.onboarding.get_case(world.credentials(second), case_id)
+    assert case.status is CaseStatus.OPENED
+    order = await world.orders.place_order(
+        world.credentials(second), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("200")
+    )
+    assert order.status is OrderStatus.EXECUTED
 
 
 # --- orders -------------------------------------------------------------------------------
@@ -211,6 +234,48 @@ async def test_order_above_the_budget_needs_the_customer(world: World) -> None:
         "order_step_up_required",
         "order_confirmed",
     ]
+
+
+async def test_a_waiting_order_is_executed_once_a_new_mandate_covers_it(world: World) -> None:
+    opening_only = world.mandate(
+        "anna", operations=frozenset({Operation.OPEN_DEPOT}), product_classes=frozenset()
+    )
+    case_id = await world.open_depot_for(opening_only)
+    waiting = await world.orders.place_order(
+        world.credentials(opening_only), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("200")
+    )
+    assert waiting.status is OrderStatus.AWAITING_CUSTOMER
+    assert len(world.wallet.requests) == 1
+
+    # The customer issues a mandate that covers buying, and the agent tries again.
+    covering = world.mandate("anna")
+    repeated = await world.orders.place_order(
+        world.credentials(covering), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("200")
+    )
+    assert repeated.order_id == waiting.order_id  # the same order, not a second one
+    assert repeated.status is OrderStatus.EXECUTED
+    assert world.wallet.requests == []  # nothing is left for the customer to decide
+    assert len(world.depot_system.executed_orders) == 1
+    assert (await world.audit_types(case_id))[-2:] == ["order_step_up_required", "order_covered"]
+
+
+async def test_repeating_an_uncovered_order_asks_the_customer_once(world: World) -> None:
+    mandate = world.mandate("anna")
+    case_id = await world.open_depot_for(mandate)
+    first = await world.orders.place_order(
+        world.credentials(mandate), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("900")
+    )
+    again = await world.orders.place_order(
+        world.credentials(mandate), case_id, INDEX_FUND.isin, OrderSide.BUY, Decimal("900")
+    )
+    assert again.order_id == first.order_id
+    assert again.status is OrderStatus.AWAITING_CUSTOMER
+    assert again.reasons == first.reasons  # the waiting order does not count against itself
+    (request,) = world.wallet.requests
+    assert request.content_hash == again.content_hash
+
+    confirmed = await world.orders.confirm_order(again.order_id, world.confirm(again))
+    assert confirmed.status is OrderStatus.EXECUTED
 
 
 async def test_the_total_budget_is_counted_across_orders(world: World) -> None:

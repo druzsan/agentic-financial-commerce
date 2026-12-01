@@ -21,11 +21,13 @@ from gateway.adapters.postgres import (
     PostgresAuditLog,
     PostgresCases,
     PostgresOneTimeValues,
+    PostgresOrders,
     PostgresPrices,
     metadata,
 )
 from gateway.domain.audit import Actor, chain_is_intact
 from gateway.domain.cases import Case, CaseStatus
+from gateway.domain.orders import Order, OrderSide, OrderStatus
 from gateway.initialise import read_price_file
 
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -101,6 +103,30 @@ async def test_a_case_is_stored_updated_and_found_by_status(engine: AsyncEngine)
     assert await cases.get("unknown") is None
     assert [case.id for case in await cases.list(CaseStatus.IN_REVIEW)] == ["c1"]
     assert len(await cases.list()) == 2
+
+
+async def test_orders_are_found_by_mandate_and_by_case(engine: AsyncEngine) -> None:
+    def an_order(order_id: str, case_id: str, mandate_id: str) -> Order:
+        return Order(
+            id=order_id,
+            case_id=case_id,
+            mandate_id=mandate_id,
+            isin="XX0000000001",
+            side=OrderSide.BUY,
+            amount=Decimal("200"),
+            status=OrderStatus.AWAITING_CUSTOMER,
+            created_at=NOW,
+            updated_at=NOW,
+        )
+
+    orders = PostgresOrders(engine)
+    await orders.save(an_order("o1", "c1", "mandate-1"))
+    await orders.save(an_order("o2", "c1", "mandate-2"))
+    await orders.save(an_order("o3", "c2", "mandate-2"))
+
+    assert await orders.get("o1") == an_order("o1", "c1", "mandate-1")
+    assert {order.id for order in await orders.list_for_mandate("mandate-2")} == {"o2", "o3"}
+    assert {order.id for order in await orders.list_for_case("c1")} == {"o1", "o2"}
 
 
 async def test_the_audit_chain_survives_the_database(engine: AsyncEngine) -> None:
