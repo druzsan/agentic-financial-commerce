@@ -101,9 +101,10 @@ For the **customer**:
 ### In the prototype
 
 The legal question is documented here and not solved in the demo. For a convenient demo the
-agent is allowed to propose a provider and a product on the basis of the provider data. Two
-rules hold:
+agent is allowed to propose a provider on the basis of the providers' data. Three rules hold:
 
+- It proposes only a provider whose figures it can check, and it names no product and no
+  amount for an order, see [03](03-agent-interfaces.md) and [10](10-prototype-scope.md).
 - The agent acts only after the customer explicitly agreed to the proposal.
 - The provider side does not rely on the proposal in any way. It checks the mandate and applies
   its own rules.

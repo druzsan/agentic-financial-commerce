@@ -107,6 +107,28 @@ broader question, such as a comparison of everything, lists all products in the 
 draws one line per provider: an index product that all of them offer, and one managed equity
 fund each.
 
+### What a provider gains by offering more
+
+The public tools are an offer, not an obligation. A provider decides which of them it serves,
+and its list of tools tells an agent what it can rely on. In the prototype Rot Invest
+publishes portrait, depot models and products, but no simulation.
+
+The reference agent draws a consequence from that:
+
+| Situation | What the agent does |
+| --- | --- |
+| A provider offers no simulation | Shows its conditions in the table, draws no line for it and says so |
+| Exactly one of several providers offers it | Proposes that provider and gives the reason; the customer decides |
+| Several or none offer it | States the facts and asks; for one product in several depots it names the cheapest among those it can check |
+
+The rule ranks evidence, not products. The agent does not say which fund is better, and it
+does not treat past performance as a forecast. It says where a provider signs figures on what
+payments would have become after its costs, and where only conditions are stated.
+
+For a fund company this is the argument for building the tool: among comparable offers an
+agent proposes what it can check. The rule lives in the customer's agent; a provider can
+neither enforce it nor rely on it.
+
 ## Portfolio simulation
 
 An agent describes a simple virtual portfolio and asks each provider what it would have been
@@ -123,7 +145,7 @@ Kept deliberately small:
 | Case | Input | Typical question |
 | --- | --- | --- |
 | Savings plan (Sparplan) | Product, monthly rate, years | "What would 100 € per month in an MSCI World product have become at each provider?" |
-| One-off investment (Einmalanlage) | Product, amount, years | "What would 5,000 € in the managed fund of Blau Invest and in that of Rot Invest have become?" |
+| One-off investment (Einmalanlage) | Product, amount, years | "What would 5,000 € in the managed equity fund of Blau Invest have become?" |
 | Simple portfolio | Several positions of the two kinds above | "The same mix at each provider: where do the costs differ?" |
 
 ### Result object
@@ -165,8 +187,8 @@ Why this shape:
 | **Load.** | A pure function with bounded input (number of positions, period, monthly steps) over cached price series; results cacheable by input hash |
 
 A common schema across providers does not exist today. Either an industry body defines it, or
-agents normalise the answers themselves. The prototype uses one schema for both fictional
-providers and names this as an assumption.
+agents normalise the answers themselves. The prototype uses one schema for the providers that
+offer the simulation and names this as an assumption.
 
 ## Agent identification
 
@@ -201,6 +223,7 @@ problem; there, consistency matters more than throughput.
 
 - MCP adapter over Streamable HTTP on top of the core.
 - Public tools: provider profile, portrait, depot models and fees, products, portfolio simulation.
+  The simulation is switched off for one provider in its seed file.
 - Transactional tools: case and order operations.
 - No rate limiting or CDN; the split into public and transactional surface is visible in the code.
 

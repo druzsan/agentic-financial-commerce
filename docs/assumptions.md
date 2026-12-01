@@ -16,5 +16,5 @@ ask the client first.
 | A-09 | Every customer can be assigned to a partner bank | Needed by most options for the channel conflict and by the advisor hand-off | Hand-off goes to an advisory unit of the Fondsgesellschaft |
 | A-10 | By 2030 the relying-party register of the wallet ecosystem also serves as trust anchor for agent endpoints | Basis of provider verification in the prototype | Layered verification of today remains; more effort on the agent side |
 | A-11 | By 2030 the wallet supports mandates for software agents, a customer-signed profile and data release under a mandate; supervisors accept this for identification and contract | Basis of the delegation design and of the demo | Mandate covers orders only; the opening needs one bundled approval by the customer |
-| A-12 | Providers answer the portfolio simulation in a common schema | Makes results comparable across providers | Agents normalise the answers themselves |
+| A-12 | Providers that offer the portfolio simulation answer it in a common schema | Makes results comparable across providers | Agents normalise the answers themselves |
 | A-13 | By 2030 an agent that proposes products is operated under a licence, or the legal role of such agents is clarified | The demo agent proposes on the basis of provider data | Agents execute explicit instructions only; the provider side is unaffected |

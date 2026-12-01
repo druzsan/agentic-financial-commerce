@@ -82,7 +82,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Which end-to-end scenario is implemented?
 - **Options:** savings plan only · compare and open and buy · depot for a child · depot transfer
 - **Criteria:** covers discovery, onboarding, order, escalation, manipulation
-- **Chosen:** compare the depots of three providers (costs of opening and keeping, buying and selling, TER of comparable positions, unique positions); issue a mandate, open the depot and buy a specific product; escalation; manipulation
+- **Chosen:** a customer interested in managed funds: the agent finds and verifies the providers, leaves out the broker, compares the two fund companies (costs of opening and keeping, buying and selling, ongoing costs, outcome over time where a simulation is offered) and proposes one of them; the customer issues a mandate, the agent opens the depot and buys a fund the customer names; escalation; manipulation
 - **Rejected / can overturn:** depot for a child (two guardians, too complex for the time)
 - **Details:** [10](design/10-prototype-scope.md)
 
@@ -140,3 +140,12 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Criteria:** channel conflict, inducement rules, trust in the agent, dependency on gatekeepers
 - **Chosen:** none. These are strategic decisions of the client; this work analyses options and consequences. The technical design stays neutral: a case carries a partner bank reference, there is no payment flow to agent providers
 - **Details:** [09](design/09-business-model.md)
+
+## D-17 Proposal of the demo agent — proposed
+
+- **Question:** Between comparable providers, which one does the customer's agent propose?
+- **Options:** none, the customer chooses unaided · highest past result · lowest costs · the provider whose figures can be checked
+- **Criteria:** advice boundary, reproducibility, interest of the customer, what the demo tells a provider
+- **Chosen:** the simulation is an optional public tool. The agent proposes a provider only if it is the only one of several that offers it, and says why; otherwise it states the facts and asks. In the prototype Rot Invest publishes its conditions without a simulation, so a question about managed funds ends with a proposal of Blau Invest
+- **Rejected / can overturn:** highest past result (past performance is no forecast; closest to advice); lowest costs (defined for a product, not for a provider with several funds). Overturned if the proposal is read as a judgement on funds instead of on evidence: Rot Invest has the lower purchase costs and is still not proposed. Also overturned if charts across all three providers matter more for the demo than this message
+- **Details:** [03](design/03-agent-interfaces.md), [10](design/10-prototype-scope.md)

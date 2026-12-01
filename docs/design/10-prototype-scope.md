@@ -37,13 +37,16 @@ verification.
 | Modelled on | Union Investment | Deka | Neo-broker |
 | Colour in the UI | Blue | Red | Grey |
 | Own managed funds | Yes | Yes | No |
+| Portfolio simulation | Yes | No | Yes |
 | Index products (MSCI World, MSCI Emerging Markets) | Yes | Yes | Yes |
 | Partner banks | Yes | Yes | No |
 | Cost level | Higher | Higher | Low |
 
 Consequence for the agent: for index products it compares all three; for managed funds only
-Blau Invest and Rot Invest remain. A question can also narrow the comparison to one provider
-or to named products; the combinations are listed in [03](03-agent-interfaces.md).
+Blau Invest and Rot Invest remain. Rot Invest appears in tables but in no chart, and between
+the two fund companies the agent proposes the one whose figures it can check. A question can
+also narrow the comparison to one provider or to named products; the combinations and the
+rule for a proposal are described in [03](03-agent-interfaces.md).
 
 ### Comparison dimensions
 
@@ -86,14 +89,15 @@ simulation result is labelled as demo data.
 
 | # | Scenario | Shows |
 | --- | --- | --- |
-| 1 | "Vergleiche Depots für einen Sparplan" | Discovery, provider verification, machine-readable offers, simulation rendered by the agent; no personal data |
+| 1 | "Welche Anbieter haben gemanagte Fonds?" | Discovery, provider verification, machine-readable offers; the broker is left out, the simulation is rendered by the agent, and the provider whose figures can be checked is proposed; no personal data |
 | 2 | Mandate, then "Eröffne das Depot und kaufe Fonds X" | Customer sets limits once in the wallet; the agent opens the depot and buys without further interaction |
 | 3 | Escalation | Order above the budget and a sale outside the mandate go back to the customer; PEP hit goes to the back office; Angemessenheit warning goes to the customer |
 | 4 | Manipulation | Altered or revoked mandate, skipped step, approval reused for a changed order, look-alike provider |
 
-In scenario 2 the agent may propose a provider and a product on the basis of the provider data.
-It acts only after the customer agreed in the chat. The legal side of such proposals is covered
-in [02](02-advice-boundary.md) and is not a subject of the demo.
+In scenario 1 the agent proposes a provider on the basis of the providers' data. It names no
+product for an order, and it acts only after the customer asked for it in the chat. The legal
+side of such proposals is covered in [02](02-advice-boundary.md) and is not a subject of the
+demo.
 
 ## Personas (scripted in the mocks)
 

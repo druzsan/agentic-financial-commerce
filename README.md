@@ -47,13 +47,14 @@ What the work assumes: [assumptions](docs/assumptions.md).
 
 | # | Scenario | What it shows |
 | --- | --- | --- |
-| 1 | The customer asks the agent to compare depots for a savings plan | The agent finds three providers, verifies them, reads their offers and renders a cost comparison and a simulation from their data. No personal data is involved |
+| 1 | The customer is interested in managed funds and asks which providers have them | The agent finds the providers, verifies them and discards a look-alike, leaves out the broker that has no such funds, and compares the two fund companies from their own data. It proposes the one whose figures it can check. No personal data is involved |
 | 2 | The customer issues a mandate with a budget; the agent opens a depot and buys a fund | Identity data and declarations come from the wallet; the provider checks every action against the mandate |
 | 3 | Something needs a human | An order above the budget returns to the customer; a hit in the screening goes to the back office; a warning must be acknowledged by the customer |
 | 4 | Something is wrong | An altered or revoked mandate, a skipped step, a reused approval and a look-alike provider are detected and rejected |
 
 The three providers are fictional: Blau Invest and Rot Invest are fund companies with own managed
-funds and partner banks, Grau Broker offers index products only. All figures are synthetic.
+funds and partner banks, Grau Broker offers index products only. Blau Invest and Grau Broker
+offer a portfolio simulation; Rot Invest publishes its conditions only. All figures are synthetic.
 
 ## Repository
 
@@ -116,26 +117,28 @@ http://localhost:8080 shows both sides of the process.
 
 A walk through all four scenarios, and a few things to try:
 
-1. **Kundenagent:** "Vergleiche Depots für einen Sparplan", or with a language model any
-   sentence of your own. The look-alike is discarded; three providers are compared. Narrower
-   questions show only what they ask about: "Vergleiche alle gemanagten Fonds von Rot Invest"
-   (several products in one depot), "Vergleiche den Indexa MSCI World UCITS ETF in allen
-   Depots" (one product in several depots), "Vergleiche BlauGlobal mit Rot-Weltchampions"
-   (different products in different depots).
+1. **Kundenagent:** "Welche Anbieter haben gemanagte Fonds?", or with a language model any
+   sentence of your own. The look-alike is discarded, and the broker is left out because it
+   has no such funds. The two fund companies are compared. Only Blau Invest gets a chart:
+   Rot Invest offers no simulation, and for that reason the agent proposes Blau Invest.
+   Narrower questions show only what they ask about: "Vergleiche alle gemanagten Fonds von
+   Blau Invest" (several products in one depot), "Vergleiche die ETFs auf den MSCI World bei
+   Blau Invest" (one index from several issuers).
 2. "Eröffne ein Depot bei Blau Invest". The agent asks for a mandate.
-3. **Wallet:** sign the mandate. Back in the chat, repeat the request: the depot is opened
-   without further questions.
+3. **Wallet:** sign the mandate; it is preset to managed equity funds. Back in the chat,
+   repeat the request: the depot is opened without further questions.
 4. Buy for 200 € (inside the mandate, executed at once), then for 900 € (above it). The agent
    offers a sentence to complete, "Kaufe für … € das Produkt … bei Blau Invest": amount and
-   product are yours to fill in, for example the Indexa MSCI World UCITS ETF.
+   product are yours to fill in, for example BlauGlobal. An index fund is outside this mandate
+   and needs your approval as well.
 5. **Wallet:** the provider's approval request appears; approve it. In the chat, ask for the
    status.
 6. Choose the customer Bernd at the top right, give a mandate and open a depot at Blau Invest:
    the case goes into review.
 7. **Backoffice:** decide the case. **Audit-Protokoll:** read what happened.
 8. **Wallet:** revoke the mandate. The next request of the agent is refused by the provider.
-9. **Kundenagent:** start a new chat and ask "Welche Anbieter haben gemanagte Fonds?". Only the
-   two fund companies and their own funds appear; the broker is left out with the reason. The
+9. **Kundenagent:** start a new chat and ask "Vergleiche alle gemanagten Fonds von Rot Invest".
+   The funds and their costs appear in a table without a chart, and the agent says why. The
    earlier chat stays in the list on the left and can be continued.
 10. **Personen:** add a person of your own. What you enter decides the path: a minor or a US
     tax resident is rejected, a politically exposed person goes to the back office, missing
@@ -147,10 +150,10 @@ A walk through all four scenarios, and a few things to try:
 attempts (a skipped step, a revoked mandate). Other customers take other paths:
 
 ```sh
-make demo customer=anna provider=blau    # at Blau Invest instead of the agent's proposal
-make demo customer=bernd provider=blau   # review by the back office
-make demo customer=clara                 # appropriateness warning
-make demo customer=dana                  # rejected
+make demo customer=anna provider=rot   # at Rot Invest instead of the agent's proposal
+make demo customer=bernd               # review by the back office
+make demo customer=clara               # appropriateness warning
+make demo customer=dana                # rejected
 ```
 
 ### Addresses

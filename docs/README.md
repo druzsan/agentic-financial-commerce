@@ -19,5 +19,5 @@ company, target picture 2030.
 | [design/09-business-model.md](design/09-business-model.md) | Partner banks and payments to agent providers |
 | [design/10-prototype-scope.md](design/10-prototype-scope.md) | Scenarios, mocks, stack |
 
-Facts with a date reflect the state of 2026-12-01; legal
-statements are orientation, not legal advice.
+Facts with a date reflect the state of 2026-12-01; legal statements are orientation, not legal
+advice.
