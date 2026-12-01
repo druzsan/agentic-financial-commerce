@@ -25,8 +25,10 @@ class RecordingAssistant(Assistant):
         )
         return Reply(blocks=[case, TextBlock(text="Alles erledigt.")], suggestions=["Kaufe ..."])
 
-    async def order(self, side: str, amount: Decimal | None, request: str) -> Reply:
-        self.calls.append(("order", side, amount, request))
+    async def order(
+        self, side: str, amount: Decimal | None, request: str, provider: str = ""
+    ) -> Reply:
+        self.calls.append(("order", side, amount, request, provider))
         raise ToolRefused("access_denied: mandate_revoked")
 
 
@@ -68,10 +70,10 @@ async def test_structured_blocks_come_from_the_action_and_text_from_the_model() 
 
 async def test_a_refusal_of_the_provider_reaches_the_model_as_an_answer() -> None:
     assistant = RecordingAssistant()
-    model = calling("place_order", side="buy", amount_in_euro="200")
+    model = calling("place_order", side="buy", amount_in_euro="200", product_name="WORLD")
     reply = await LanguageAgent(model).respond(Conversation(assistant), "Kaufe für 200 €")
 
-    assert assistant.calls == [("order", "buy", Decimal("200"), "")]
+    assert assistant.calls == [("order", "buy", Decimal("200"), "WORLD", "")]
     assert not any(isinstance(block, OrderBlock) for block in reply.blocks)
     (text,) = reply.blocks
     assert isinstance(text, TextBlock)

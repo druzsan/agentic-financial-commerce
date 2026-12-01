@@ -23,6 +23,8 @@ from customer_agent.provider_client import MandateAuth, ToolRefused, call, conne
 from customer_agent.trust import NotTrusted, listings, verify
 
 YEARS = 10
+GAP = "…"
+"""Stands in a suggested sentence for what only the customer can decide."""
 MONTHLY = Decimal(100)
 """The savings rate simulated where the customer names no amount."""
 
@@ -176,7 +178,7 @@ type Block = Annotated[
 class Reply(BaseModel):
     blocks: list[Block]
     suggestions: list[str] = []
-    """What the customer might want to say next."""
+    """What the customer might want to say next. A sentence with gaps is one to complete."""
 
 
 # --- understanding a request ---------------------------------------------------------------
@@ -254,7 +256,8 @@ class Assistant:
         if intent.kind == "open":
             return await self.open_depot(text)
         if intent.kind in ("buy", "sell"):
-            return await self.order(intent.kind, intent.amount, text)
+            providers, _ = comparison.mentioned(text, self.offers)
+            return await self.order(intent.kind, intent.amount, text, " ".join(providers[:1]))
         if intent.kind == "status":
             return await self.status()
         return Reply(
@@ -456,20 +459,46 @@ class Assistant:
                 self.case = await call(provider, "open_depot", case_id=case["case_id"])
         return self._case_reply()
 
-    async def order(self, side: str, amount: Decimal | None, request: str) -> Reply:
+    async def order(
+        self, side: str, amount: Decimal | None, request: str, provider: str = ""
+    ) -> Reply:
+        """Place an order for the product the request names, in the depot opened in this chat.
+
+        The agent does not choose for the customer: without an amount or without exactly one
+        product named, it asks instead of ordering.
+        """
         if self.chosen is None or self.case is None or self.case["status"] != "opened":
             return Reply(blocks=[TextBlock(text="Dafür brauchen Sie zuerst ein eröffnetes Depot.")])
+        if provider and not comparison.named([self.chosen], [provider]):
+            return Reply(
+                blocks=[
+                    TextBlock(
+                        text=f"In diesem Chat führe ich Ihr Depot bei {self.chosen.name}. Bei "
+                        "einem anderen Anbieter müsste ich zuerst ein Depot eröffnen."
+                    )
+                ],
+                suggestions=self._order_ideas(),
+            )
         if amount is None:
-            return Reply(blocks=[TextBlock(text="Für welchen Betrag in Euro?")])
+            return Reply(
+                blocks=[TextBlock(text="Für welchen Betrag in Euro?")],
+                suggestions=self._order_ideas(),
+            )
+        named = [
+            p for p in self.chosen.products if p["name"].lower() in request.lower()
+        ] or comparison.matching(self.chosen, "all", [request])
+        if len(named) != 1:
+            return Reply(
+                blocks=[TextBlock(text="Welches Produkt genau? " + _catalogue([self.chosen]))],
+                suggestions=self._order_ideas(),
+            )
+        (product,) = named
         if await self._mandate() is None:
             return self._ask_for_mandate(request)
-        named = [p for p in self.chosen.products if p["name"].lower() in request.lower()]
-        product = named[0] if named else self.chosen.cheapest(MAIN_INDEX)
-        assert product is not None
 
-        async with self._transactions() as provider:
+        async with self._transactions() as gateway:
             order = await call(
-                provider,
+                gateway,
                 "place_order",
                 case_id=self.case["case_id"],
                 isin=product["isin"],
@@ -567,14 +596,15 @@ class Assistant:
         return Reply(blocks=[block], suggestions=self._order_ideas())
 
     def _order_ideas(self) -> list[str]:
-        """Orders the customer might ask for next: inside the mandate, above it, outside it."""
+        """Sentences for an order, to be completed by the customer.
+
+        The agent names neither a product nor an amount here: which product to buy and for how
+        much is the customer's decision. Only the provider is known, from the opened depot.
+        """
         assert self.chosen is not None
-        product = self.chosen.cheapest(MAIN_INDEX)
-        assert product is not None
         return [
-            f"Kaufe für 200 € den {product['name']}",
-            f"Kaufe für 900 € den {product['name']}",
-            f"Verkaufe für 100 € den {product['name']}",
+            f"Kaufe für {GAP} € das Produkt {GAP} bei {self.chosen.name}",
+            f"Verkaufe für {GAP} € das Produkt {GAP} bei {self.chosen.name}",
         ]
 
     def _order_block(self, order: dict[str, Any]) -> OrderBlock:

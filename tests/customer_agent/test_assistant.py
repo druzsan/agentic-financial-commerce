@@ -278,3 +278,47 @@ async def test_a_provider_is_introduced_once_in_its_own_words(agent: Assistant) 
     second = await agent.compare("all")
     (later,) = only(PortraitBlock, second)
     assert [p.name for p in later.providers] == ["Grau Broker"]  # the others are known already
+
+
+# --- an order is the customer's decision ----------------------------------------------------
+
+
+@pytest.fixture
+def with_depot(agent: Assistant) -> Assistant:
+    agent.chosen = agent.offers[0]
+    agent.case = {"status": "opened"}
+    return agent
+
+
+def said(reply: Reply) -> str:
+    (text,) = reply.blocks
+    assert isinstance(text, TextBlock)
+    return text.text
+
+
+async def test_suggested_orders_leave_product_and_amount_to_the_customer(
+    with_depot: Assistant,
+) -> None:
+    reply = await with_depot.handle("Kaufe etwas")
+    assert said(reply) == "Für welchen Betrag in Euro?"
+    assert reply.suggestions == [
+        "Kaufe für … € das Produkt … bei Blau Invest",
+        "Verkaufe für … € das Produkt … bei Blau Invest",
+    ]
+
+
+async def test_the_agent_asks_for_the_product_instead_of_choosing_one(
+    with_depot: Assistant,
+) -> None:
+    unnamed = await with_depot.handle("Kaufe für 200 € das Produkt … bei Blau Invest")
+    assert said(unnamed).startswith("Welches Produkt genau? Blau Invest führt: WORLD, ")
+
+    ambiguous = await with_depot.order("buy", Decimal(200), "MSCI")
+    assert said(ambiguous).startswith("Welches Produkt genau?")
+
+
+async def test_an_order_goes_to_the_provider_of_the_opened_depot_only(
+    with_depot: Assistant,
+) -> None:
+    reply = await with_depot.handle("Kaufe für 200 € das Produkt EQUITY bei Rot Invest")
+    assert "Depot bei Blau Invest" in said(reply)

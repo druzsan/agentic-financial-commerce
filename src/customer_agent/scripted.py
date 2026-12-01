@@ -19,6 +19,7 @@ import httpx2
 
 from artefacts.keys import generate_private_key, public_key_to_text
 from customer_agent.assistant import Assistant, Reply, SimulationBlock
+from customer_agent.comparison import MAIN_INDEX
 from customer_agent.provider_client import MandateAuth, ToolRefused, call, connect
 from customer_agent.text import render
 
@@ -92,11 +93,16 @@ async def main(customer: str, wanted: str | None) -> None:
         if agent.case is None or agent.case["status"] != "opened":
             say("Agent", "Ohne Eingriff eines Menschen geht es hier nicht weiter.")
             return
-        show(await agent.order("buy", Decimal(200), ""))
+        # Which product to order is the customer's decision; this customer takes an index fund.
+        assert agent.chosen is not None
+        product = (agent.chosen.cheapest(MAIN_INDEX) or agent.chosen.products[0])["name"]
+        say("Kunde", f"Kaufe für 200 € das Produkt {product}.")
+        show(await agent.order("buy", Decimal(200), product))
 
         # --- scenario 3: outside the mandate, the customer is asked in the wallet ---
-        show(await agent.order("buy", Decimal(900), ""))
-        show(await agent.order("sell", Decimal(100), ""))
+        say("Kunde", f"Kaufe für 900 €, danach verkaufe für 100 € das Produkt {product}.")
+        show(await agent.order("buy", Decimal(900), product))
+        show(await agent.order("sell", Decimal(100), product))
         requests = await as_customer(wallet, "GET", f"/customers/{customer}/confirmation-requests")
         for pending in (r for r in requests if r["status"] == "pending"):
             say("Wallet", f"Freigabeanfrage von {pending['provider_name']}: {pending['summary']}")

@@ -43,6 +43,7 @@ So arbeitest du:
 - Vergleiche genau das, wonach gefragt wurde. Nennt die Kundin oder der Kunde einen Anbieter
   oder ein Produkt, gib beides an das Werkzeug weiter, statt alle Anbieter zu vergleichen.
 - Du darfst Anbieter und Produkte vorschlagen, wenn du es mit den Daten der Anbieter begründest.
+- Für einen Auftrag wählst du nie selbst Produkt oder Betrag. Fehlt eines davon, frage nach.
 - Was ein Anbieter über sich selbst sagt, gibst du als seine Aussage wieder ("laut Anbieter").
 - Ein Depot eröffnest du und Aufträge erteilst du nur, wenn es in der aktuellen Nachricht
   ausdrücklich verlangt wird. Eine Frage oder ein Vergleich ist kein Auftrag.
@@ -193,15 +194,19 @@ async def place_order(
     ctx: RunContext[Turn],
     side: Literal["buy", "sell"],
     amount_in_euro: Decimal,
-    product_name: str = "",
+    product_name: str,
+    provider: str = "",
 ) -> str:
     """Buy or sell a product in the opened depot for an amount in euro.
 
-    Only when the customer explicitly asked for it in the current message. Without a product
-    name the cheapest MSCI World index product of the provider is used. An order outside the
-    mandate is not executed; the provider asks the customer in the wallet.
+    Only when the customer explicitly asked for it in the current message, and only with the
+    product and the amount the customer named: never choose either for them. The provider is
+    the one whose depot was opened in this chat; pass it if the customer named one. An order
+    outside the mandate is not executed; the provider asks the customer in the wallet.
     """
-    return await _acting(ctx, ctx.deps.assistant.order(side, amount_in_euro, product_name))
+    return await _acting(
+        ctx, ctx.deps.assistant.order(side, amount_in_euro, product_name, provider)
+    )
 
 
 async def get_status(ctx: RunContext[Turn]) -> str:
