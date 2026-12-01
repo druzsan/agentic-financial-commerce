@@ -67,6 +67,10 @@ logs: ## Follow the logs of all services
 demo: ## Run the scripted agent, for example: make demo customer=bernd provider=blau
 	docker compose run --rm agent python -m customer_agent.scripted $(or $(customer),anna) $(provider)
 
+.PHONY: agent-check
+agent-check: ## Check how the language model handles free questions (needs "make up" and an API key)
+	uv run python tools/evaluate_agent.py
+
 .PHONY: ui-dev
 ui-dev: ## Start the user interface with live reload at http://localhost:5173
 	pnpm --dir ui run dev

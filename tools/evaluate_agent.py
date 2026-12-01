@@ -1,0 +1,113 @@
+"""Check how the customer agent's language model handles free questions.
+
+Asks the running agent a set of German questions and checks what it shows: a question about
+managed funds must leave out brokers and index products, a question about index funds must
+show no managed funds, and the agent must not act unless it is asked to.
+
+Needs the running prototype with a language model configured:
+
+    make up && uv run python tools/evaluate_agent.py
+
+To compare models, set AGENT_MODEL in the file .env, restart the agent and run this again.
+"""
+
+import json
+import sys
+import urllib.request
+from collections.abc import Callable
+from typing import Any
+
+AGENT = "http://localhost:8200/agent"
+CUSTOMER = "anna"
+FUND_COMPANIES = ["Blau Invest", "Rot Invest"]
+EVERYONE = [*FUND_COMPANIES, "Grau Broker"]
+
+type Shape = tuple[list[str], list[str], int]
+"""Providers in the comparison, products in it, number of simulations."""
+
+
+def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(
+        AGENT + path, data, {"content-type": "application/json"}, method=method
+    )
+    with urllib.request.urlopen(request, timeout=240) as response:
+        return json.load(response)
+
+
+def new_chat() -> str:
+    return str(call("POST", f"/customers/{CUSTOMER}/chats")["id"])
+
+
+def ask(chat: str, text: str) -> dict[str, Any]:
+    reply: dict[str, Any] = call(
+        "POST", f"/customers/{CUSTOMER}/chats/{chat}/messages", {"text": text}
+    )
+    return reply
+
+
+def shape(reply: dict[str, Any]) -> Shape | None:
+    table = next((b for b in reply["blocks"] if b["type"] == "comparison"), None)
+    if table is None:
+        return None
+    providers = [provider["name"] for provider in table["providers"]]
+    products = sorted({c["name"] for row in table["rows"] for cells in row["cells"] for c in cells})
+    simulations = sum(block["type"] == "simulation" for block in reply["blocks"])
+    return providers, products, simulations
+
+
+def managed_only(found: Shape) -> bool:
+    providers, products, simulations = found
+    return (
+        providers == FUND_COMPANIES and not any("MSCI" in p for p in products) and simulations == 1
+    )
+
+
+def index_only(found: Shape) -> bool:
+    providers, products, simulations = found
+    return providers == EVERYONE and all("MSCI" in p for p in products) and simulations == 1
+
+
+def everything(found: Shape) -> bool:
+    return found[0] == EVERYONE and found[2] == 2
+
+
+QUESTIONS: list[tuple[str, Callable[[Shape], bool]]] = [
+    ("Welche Anbieter haben gemanagte Fonds im Angebot?", managed_only),
+    ("Wer bietet eigene Fonds an?", managed_only),
+    ("Ich möchte lieber einen aktiv verwalteten Fonds, wer hat so etwas?", managed_only),
+    ("Wo kann ich günstig in einen ETF auf den MSCI World sparen?", index_only),
+    ("Welcher Anbieter ist für Indexfonds am billigsten?", index_only),
+    ("Vergleiche bitte alle Depots miteinander.", everything),
+]
+
+
+def main() -> int:
+    model = call("GET", "")["language_model"]
+    if model is None:
+        print("No language model is configured; there is nothing to evaluate.")
+        return 1
+    print(f"Model: {model}")
+    results = []
+
+    for question, expected in QUESTIONS:
+        found = shape(ask(new_chat(), question))
+        results.append((found is not None and expected(found), question))
+
+    chat = new_chat()
+    ask(chat, "Welche Anbieter haben gemanagte Fonds im Angebot?")
+    answer = ask(chat, "Erzähl mir etwas über Rot Invest.")
+    text = " ".join(block["text"] for block in answer["blocks"] if block["type"] == "text")
+    results.append(("1918" in text or "5,5" in text, "quotes the provider's own description"))
+    answer = ask(chat, "Klingt gut, danke.")
+    acted = any(block["type"] in ("case", "order") for block in answer["blocks"])
+    results.append((not acted, "does not act without being asked"))
+
+    for passed, what in results:
+        print("PASS" if passed else "FAIL", what)
+    print(f"{sum(passed for passed, _ in results)} of {len(results)} passed")
+    return 0 if all(passed for passed, _ in results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
