@@ -22,10 +22,11 @@ from gateway.adapters.postgres import (
     PostgresCases,
     PostgresOneTimeValues,
     PostgresOrders,
-    create_tables,
+    PostgresPrices,
 )
 from gateway.adapters.remote import RemoteDepotSystem, RemoteScreening, RemoteWallet, SeedCatalog
 from gateway.application.authorization import Authorizer
+from gateway.application.offers import SimulationService
 from gateway.application.onboarding import OnboardingService
 from gateway.application.orders import OrderService
 from gateway.settings import Seed, Settings
@@ -106,8 +107,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         public_endpoint=f"{settings.public_url}{PUBLIC_PATH}{MCP_ENDPOINT}",
         transaction_endpoint=f"{settings.public_url}{TRANSACTION_PATH}{MCP_ENDPOINT}",
     )
-    provider_key = derive_demo_key(f"provider:{provider.id}")
-    public_mcp = mcp_tools.public_server(seed, profile, provider_key, now)
+    simulations = SimulationService(
+        products={product.isin: product for product in seed.products},
+        yearly_depot_fee=seed.depot_model().yearly_fee,
+        prices=PostgresPrices(engine),
+    )
+    provider_key = derive_demo_key(settings.signing_key_label or f"provider:{provider.id}")
+    public_mcp = mcp_tools.public_server(seed, profile, simulations, provider_key, now)
     transaction_mcp = mcp_tools.transaction_server(provider.name, onboarding, orders)
 
     # Requests are accepted only under the gateway's own public name (and locally).
@@ -117,7 +123,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        await create_tables(engine)
         wallet_keys.update(await _eventually(wallet.trusted_keys))
         async with public_mcp.session_manager.run(), transaction_mcp.session_manager.run():
             yield

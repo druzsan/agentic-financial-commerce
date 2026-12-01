@@ -18,20 +18,33 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
+from artefacts.attestation import issue_attestation
 from artefacts.provider_profile import ProviderProfile, issue_provider_profile
 from artefacts.vocabulary import ProductClass
 from gateway.application.authorization import AgentCredentials
 from gateway.application.errors import AccessDenied, DenialReason, NotFound, ProcessViolation
+from gateway.application.offers import SimulationService
 from gateway.application.onboarding import OnboardingService
 from gateway.application.orders import OrderService
 from gateway.application.views import CaseView, OrderView
 from gateway.domain.orders import OrderSide
 from gateway.domain.products import Product
+from gateway.domain.simulation import Position, Simulation
 from gateway.ports import Clock
 from gateway.settings import DepotModel, Seed
 
 MANDATE_HEADER = "agent-mandate"
 PROOF_HEADER = "agent-proof"
+
+
+PAST_PERFORMANCE_NOTICE = (
+    "Frühere Wertentwicklungen sind kein verlässlicher Indikator für die künftige Wertentwicklung."
+)
+METHOD_NOTICE = (
+    "Berechnung mit historischen Monatsendkursen. Kaufkosten und Depotgebühren dieses Anbieters "
+    "sind berücksichtigt; laufende Produktkosten sind bereits in den Kursen enthalten."
+)
+DEMO_NOTICE = "Demodaten: Kurse und Konditionen sind synthetisch."
 
 
 class SignedProfile(BaseModel):
@@ -40,8 +53,30 @@ class SignedProfile(BaseModel):
     """The profile as a signed token, to be verified against the trust register."""
 
 
+class SimulationReport(BaseModel):
+    """A simulation with everything an agent needs to show it under the provider's name."""
+
+    provider_id: str
+    provider_name: str
+    colour: str
+    depot_model: str
+    simulation: Simulation
+    notices: tuple[str, ...]
+    """Texts that must be shown with the figures, in German."""
+
+
+class AttestedSimulation(BaseModel):
+    report: SimulationReport
+    attestation: str
+    """Signature of the provider over the report, to be verified against the trust register."""
+
+
 def public_server(
-    seed: Seed, profile: ProviderProfile, provider_key: Ed25519PrivateKey, clock: Clock
+    seed: Seed,
+    profile: ProviderProfile,
+    simulations: SimulationService,
+    provider_key: Ed25519PrivateKey,
+    clock: Clock,
 ) -> MCPServer:
     server = MCPServer(
         f"{seed.provider.name} (public)",
@@ -79,6 +114,32 @@ def public_server(
             if product_class in (None, product.product_class)
             and tracked_index in (None, product.tracked_index)
         ]
+
+    @server.tool()
+    @reporting_refusals
+    async def simulate_portfolio(positions: list[Position], years: int = 10) -> AttestedSimulation:
+        """What a simple portfolio would have become here, with this provider's costs.
+
+        Each position names a product by ISIN with a one-off amount, a monthly rate, or both,
+        in euro. The calculation is historical and makes no forecast. Send the same positions
+        to several providers to compare them. The result is data for charts and tables: show
+        it under the provider's name and colour, together with the notices.
+        """
+        report = SimulationReport(
+            provider_id=seed.provider.id,
+            provider_name=seed.provider.name,
+            colour=seed.provider.colour,
+            depot_model=seed.depot_model().name,
+            simulation=await simulations.run(positions, years),
+            notices=(PAST_PERFORMANCE_NOTICE, METHOD_NOTICE, DEMO_NOTICE),
+        )
+        attestation = issue_attestation(
+            report.model_dump(mode="json"),
+            issuer_id=seed.provider.id,
+            issuer_key=provider_key,
+            now=clock(),
+        )
+        return AttestedSimulation(report=report, attestation=attestation)
 
     return server
 
