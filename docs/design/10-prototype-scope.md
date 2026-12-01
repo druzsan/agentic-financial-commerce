@@ -112,12 +112,13 @@ in [02](02-advice-boundary.md) and is not a subject of the demo.
 
 ## User interface
 
-One small web application with four views:
+One small web application with five views:
 
 | View | Side | Content |
 | --- | --- | --- |
-| Kundenagent | Customer | Chat; renders comparisons and simulation charts from provider data in the providers' colours |
+| Kundenagent | Customer | Chats, new and earlier ones; renders portraits, comparisons and simulation charts from provider data in the providers' colours |
 | Wallet | Customer | Issue and revoke a mandate, approve step-ups, notifications |
+| Personen | Customer | Choose a prepared person or add one of one's own |
 | Backoffice | Provider | Queue of cases in manual review, approve or reject |
 | Audit-Protokoll | Provider | Timeline of a case with every decision and its basis |
 
@@ -167,6 +168,7 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 | State change and audit event in one transaction | Separate transactions per storage call |
 | The agent understands free language | With an API key through a language model; without one, requests are mapped to actions by keywords |
 | Light and dark appearance | Light only |
+| Chats and wallet contents are stored durably | Kept in memory; they are gone when the customer-side services restart |
 | Keys in a hardware module, certificates from the register | Demo keys derived from fixed labels |
 
 ## The customer agent and its language model

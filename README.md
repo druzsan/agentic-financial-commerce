@@ -108,12 +108,13 @@ http://localhost:8080 shows both sides of the process.
 
 | View | Side | What it shows |
 | --- | --- | --- |
-| Kundenagent | Customer | The conversation with the agent: verified and discarded providers, the comparison, simulations as charts in the providers' colours, cases and orders |
+| Kundenagent | Customer | Chats with the agent, new and earlier ones: verified and discarded providers, each provider in its own words, the comparison limited to what was asked, simulations as charts in the providers' colours, cases and orders |
 | Wallet | Customer | Identity data and customer profile, the mandate for the agent, approval requests of providers, notifications |
+| Personen | Customer | The prepared persons and a form to add a person of one's own |
 | Backoffice | Provider | Cases the rules could not decide alone, with the rule and its legal basis |
 | Audit-Protokoll | Provider | Every event of a case and whether the hash chain is intact |
 
-A walk through all four scenarios:
+A walk through all four scenarios, and a few things to try:
 
 1. **Kundenagent:** "Vergleiche Depots für einen Sparplan", or with a language model any
    sentence of your own. The look-alike is discarded; three providers are compared.
@@ -127,9 +128,12 @@ A walk through all four scenarios:
    the case goes into review.
 7. **Backoffice:** decide the case. **Audit-Protokoll:** read what happened.
 8. **Wallet:** revoke the mandate. The next request of the agent is refused by the provider.
-9. **Wallet:** add a person of your own under "Neue Person anlegen". What you enter decides the
-   path: a minor or a US tax resident is rejected, a politically exposed person goes to the
-   back office, missing experience leads to a warning.
+9. **Kundenagent:** start a new chat and ask "Welche Anbieter haben gemanagte Fonds?". Only the
+   two fund companies and their own funds appear; the broker is left out with the reason. The
+   earlier chat stays in the list on the left and can be continued.
+10. **Personen:** add a person of your own. What you enter decides the path: a minor or a US
+    tax resident is rejected, a politically exposed person goes to the back office, missing
+    experience leads to a warning.
 
 ### On the command line
 
@@ -165,6 +169,12 @@ make init       # install dependencies
 make check      # formatting, lint rules and types, Python and user interface
 make test       # tests that need no database
 make test-all   # all tests, including migrations and storage against PostgreSQL
+```
+
+The language model is checked against the running prototype with a set of free questions:
+
+```sh
+make up && make agent-check
 ```
 
 ## Language

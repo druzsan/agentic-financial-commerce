@@ -45,6 +45,7 @@ or a regulator or the EUDI ecosystem prescribes a specific interface for agent t
 | Group | Capability | Personal data |
 | --- | --- | --- |
 | Discover | Provider profile with proofs of identity | no |
+| Discover | Provider portrait: a summary to quote, key figures | no |
 | Discover | Depot models, fees, conditions | no |
 | Discover | Products, documents (Basisinformationsblatt, Verkaufsprospekt), cost data | no |
 | Discover | Performance time series, portfolio simulation | no |
@@ -71,6 +72,24 @@ attributable data in the agent's answer.
 - **Regulatory frame:** this content is marketing communication. Performance figures and
   simulations follow fixed presentation rules (periods, cost effect, warnings). The exact rule
   set is to be confirmed with compliance; the data model reserves fields for it.
+
+### First for the person, then for the comparison
+
+A provider's public content has two parts, in this order:
+
+| Part | Content | Written for |
+| --- | --- | --- |
+| Portrait | Two or three sentences in the provider's own words, and key figures: founding year, customers, assets, client groups, partner banks | The customer. The agent quotes it as the provider's statement |
+| Facts | Depot models and fees, products with costs and fund size, price history | The agent. It compares them across providers |
+
+The portrait is what a visit to the website used to deliver: who is this company? It is signed
+like every other content, so an agent can show it under the provider's name without having
+rephrased anything. The facts stay free of marketing language, because the agent has to compare
+them.
+
+A comparison shows only what the customer asked about. A question about managed funds leaves
+out providers without such funds and shows no index products; a question about index funds does
+the opposite. The agent decides this from the product data, the provider cannot influence it.
 
 ## Portfolio simulation
 
@@ -165,7 +184,7 @@ problem; there, consistency matters more than throughput.
 ## Prototype
 
 - MCP adapter over Streamable HTTP on top of the core.
-- Public tools: provider profile, depot models and fees, products, performance, portfolio simulation.
+- Public tools: provider profile, portrait, depot models and fees, products, portfolio simulation.
 - Transactional tools: case and order operations.
 - No rate limiting or CDN; the split into public and transactional surface is visible in the code.
 
