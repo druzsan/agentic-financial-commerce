@@ -86,13 +86,14 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** depot for a child (two guardians, too complex for the time)
 - **Details:** [10](design/10-prototype-scope.md)
 
-## D-10 Stack and persistence — decided (workflow engine for the target: open)
+## D-10 Stack and persistence — decided
 
 - **Question:** Which stack, and which persistence on the provider side?
-- **Options:** PostgreSQL · workflow engine · event sourcing · document database
+- **Options (persistence):** PostgreSQL · event sourcing · document database
+- **Options (workflow):** state machine in own code · Temporal · Camunda 8 · Azure Durable Functions
 - **Criteria:** scalability in a real system, auditability, effort in the prototype
-- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose; PostgreSQL with state table and append-only audit table, state machine behind an interface
-- **Rejected / can overturn:** SQLite (not a production path), document database (scale not needed). Workflow engine for the target is open
+- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose; PostgreSQL with state table and append-only audit table. Workflow: Temporal in the target architecture (code-first, open source, fits the Python stack); the prototype keeps an explicit state machine behind the same interface
+- **Rejected / can overturn:** SQLite (not a production path), document database (scale not needed), Camunda 8 (commercial licence, second modelling language), Durable Functions (Azure only). Overturned if the client already runs a workflow engine or if compliance requires processes modelled in BPMN
 - **Details:** [08](design/08-provider-architecture.md), [10](design/10-prototype-scope.md)
 
 ## D-11 Demo mode — open
@@ -128,7 +129,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Options:** separate agent system · agent channel on a shared onboarding core
 - **Criteria:** consistency across channels, integration effort, operability
 - **Chosen:** one onboarding core for all channels, anti-corruption layer to existing systems, two traffic classes, Azure as deployment target
-- **Rejected / can overturn:** separate agent system (parallel process, double compliance effort). Workflow engine choice is open
+- **Rejected / can overturn:** separate agent system (parallel process, double compliance effort)
 - **Details:** [08](design/08-provider-architecture.md)
 
 ## D-16 Partner banks and agent fees — analysis only
