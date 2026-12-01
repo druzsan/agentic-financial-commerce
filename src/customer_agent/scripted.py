@@ -6,7 +6,7 @@ and are marked as such in the output.
 
 Run with:  python -m customer_agent.scripted [customer] [provider]
 
-Without a provider the agent proposes the one with the best simulated result.
+Without a provider, the one the agent proposes is taken.
 """
 
 import asyncio
@@ -18,22 +18,20 @@ from typing import Any
 import httpx2
 
 from artefacts.keys import generate_private_key, public_key_to_text
-from customer_agent import comparison
-from customer_agent.comparison import Offer
+from customer_agent.assistant import Assistant, Reply, SimulationBlock
 from customer_agent.provider_client import MandateAuth, ToolRefused, call, connect
-from customer_agent.trust import NotTrusted, listings, verify
+from customer_agent.text import render
 
 MOCKS_URL = os.environ.get("MOCKS_URL", "http://localhost:8100")
-INDEX = "MSCI World"
-YEARS = 10
 
 
 def say(actor: str, text: str) -> None:
     print(f"[{actor:^8}] {text}", flush=True)
 
 
-def show(title: str, text: str) -> None:
-    print(f"\n{title}\n{text}\n", flush=True)
+def show(reply: Reply) -> None:
+    for block in reply.blocks:
+        print(render(block), flush=True)
 
 
 async def as_customer(http: httpx2.AsyncClient, method: str, path: str, **kwargs: Any) -> Any:
@@ -42,158 +40,88 @@ async def as_customer(http: httpx2.AsyncClient, method: str, path: str, **kwargs
     return response.json()
 
 
-async def find_providers() -> list[Offer]:
-    """Scenario 1, first half: find providers, keep only the verified ones."""
-    offers = []
-    for listing in await listings(MOCKS_URL):
-        try:
-            provider = await verify(listing, MOCKS_URL)
-        except NotTrusted as reason:
-            say("Agent", f"Verworfen: „{listing.name}“ ({listing.endpoint}): {reason}.")
-            continue
-        profile = provider.profile
-        say("Agent", f"Geprüft: {profile.name}, Register {profile.register_number}.")
-        offers.append(await comparison.collect(provider))
-    return offers
-
-
-async def simulate_each(
-    offers: list[Offer], products: list[dict[str, Any] | None], amount: dict[str, str]
-) -> list[dict[str, Any] | None]:
-    """Run one position at every provider that offers the product chosen for it."""
-    reports: list[dict[str, Any] | None] = []
-    for offer, product in zip(offers, products, strict=True):
-        positions = [{"isin": product["isin"], **amount}] if product else []
-        reports.append(await comparison.simulate(offer, positions, YEARS) if product else None)
-    return reports
-
-
-def names_of(products: list[dict[str, Any] | None]) -> list[str | None]:
-    return [product["name"] if product else None for product in products]
-
-
-async def compare(offers: list[Offer]) -> Offer:
-    """Scenario 1, second half: compare offers and simulations; return the proposal."""
-    names = [offer.name for offer in offers]
-    show("Vergleich der Depots", comparison.offers_table(offers))
-    print(comparison.unique_lines(offers), flush=True)
-
-    # The same product everywhere: the difference in the result is the difference in costs.
-    shared = comparison.common_product(offers, INDEX)
-    assert shared is not None
-    same_product = [offer.by_isin(shared["isin"]) for offer in offers]
-    savings_plans = await simulate_each(offers, same_product, {"monthly": "100"})
-    show(
-        f"Sparplan 100 € monatlich, {YEARS} Jahre (historisch), gleiches Produkt bei allen",
-        comparison.simulations_table(names, names_of(same_product), savings_plans),
-    )
-
-    # Managed funds exist only at their own provider: here the products differ, not only costs.
-    funds = [offer.of_class("managed_equity_fund") for offer in offers]
-    managed = await simulate_each(offers, funds, {"one_off": "5000"})
-    show(
-        f"Einmalanlage 5.000 € in einen gemanagten Aktienfonds, {YEARS} Jahre (historisch)",
-        comparison.simulations_table(names, names_of(funds), managed),
-    )
-    for notice in next(report for report in savings_plans if report)["notices"]:
-        say("Hinweis", notice)
-
-    results = [
-        (Decimal(report["simulation"]["summary"]["result"]), position)
-        for position, report in enumerate(savings_plans)
-        if report
-    ]
-    return offers[max(results)[1]]
-
-
-async def open_and_buy(customer: str, offer: Offer, wallet: httpx2.AsyncClient) -> None:
-    """Scenarios 2 to 4: act under a mandate at the chosen provider."""
-    profile = offer.provider.profile
-    product = offer.cheapest(INDEX)
-    assert product is not None
-
-    agent_key = generate_private_key()
-    issued = await as_customer(
-        wallet,
-        "POST",
-        f"/customers/{customer}/mandates",
-        json={
-            "agent_key": public_key_to_text(agent_key.public_key()),
-            "operations": ["open_depot", "buy"],
-            "product_classes": ["index_fund"],
-            "max_per_order": "500",
-            "max_total": "1000",
-        },
-    )
-    mandate = issued["mandate"]
-    say(
-        "Kunde",
-        "Mandat erteilt: Depot eröffnen und kaufen, Indexfonds, höchstens "
-        f"{mandate['max_per_order']} € je Auftrag, {mandate['max_total']} € gesamt.",
-    )
-
-    auth = MandateAuth(
-        mandate_token=issued["token"],
-        mandate_id=mandate["id"],
-        provider_id=profile.provider_id,
-        agent_key=agent_key,
-    )
-    async with connect(profile.transaction_endpoint, auth) as provider:
-        case = await call(provider, "start_depot_opening", depot_model=offer.depot["id"])
-        say(
-            "Agent", f"Fall gestartet bei {profile.name}, nächster Schritt: {case['next_actions']}."
-        )
-
+async def try_to_skip_identification(agent: Assistant) -> None:
+    """A manipulation attempt: start a second case and ask for the depot without the checks."""
+    assert agent.chosen is not None and agent._auth is not None
+    async with connect(agent.chosen.provider.profile.transaction_endpoint, agent._auth) as provider:
+        case = await call(provider, "start_depot_opening", depot_model=agent.chosen.depot["id"])
         try:
             await call(provider, "open_depot", case_id=case["case_id"])
         except ToolRefused as refusal:
             say("Anbieter", f"Übersprungener Schritt abgelehnt: {refusal}")
 
-        case = await call(provider, "identify_customer", case_id=case["case_id"])
-        say("Anbieter", f"Status nach Prüfung: {case['status']}. {' '.join(case['notes'])}")
-        if case["status"] != "cleared":
+
+async def main(customer: str, wanted: str | None) -> None:
+    agent = Assistant(customer, MOCKS_URL, generate_private_key())
+
+    # --- scenario 1: find, verify and compare; no personal data involved ---
+    comparison = await agent.compare()
+    show(comparison)
+    savings_plan = next(b for b in comparison.blocks if isinstance(b, SimulationBlock))
+    proposed = savings_plan.best_provider()
+    names = [offer.name for offer in agent.offers]
+    chosen = next((n for n in names if wanted and wanted.lower() in n.lower()), proposed)
+    say("Kunde", f"Eröffne ein Depot bei {chosen}.")
+
+    async with httpx2.AsyncClient(base_url=MOCKS_URL, timeout=30) as wallet:
+        # --- the agent has no mandate yet and says so ---
+        show(await agent.open_depot(chosen))
+
+        # --- the customer authorises the agent, once, in the wallet ---
+        issued = await as_customer(
+            wallet,
+            "POST",
+            f"/customers/{customer}/mandates",
+            json={
+                "agent_key": public_key_to_text(agent.agent_key.public_key()),
+                "operations": ["open_depot", "buy"],
+                "product_classes": ["index_fund"],
+                "max_per_order": "500",
+                "max_total": "1000",
+            },
+        )
+        mandate = issued["mandate"]
+        say(
+            "Kunde",
+            "Mandat in der Wallet erteilt: Depot eröffnen und kaufen, Indexfonds, höchstens "
+            f"{mandate['max_per_order']} € je Auftrag, {mandate['max_total']} € gesamt.",
+        )
+
+        # --- scenario 2: the agent opens the depot and buys, inside the mandate ---
+        show(await agent.open_depot(chosen))
+        if agent.case is None or agent.case["status"] != "opened":
             say("Agent", "Ohne Eingriff eines Menschen geht es hier nicht weiter.")
             return
+        show(await agent.order("buy", Decimal(200), ""))
 
-        case = await call(provider, "open_depot", case_id=case["case_id"])
-        say("Anbieter", f"Depot {case['depot_number']} eröffnet.")
-
-        for amount in ("200", "900"):
-            order = await call(
-                provider,
-                "place_order",
-                case_id=case["case_id"],
-                isin=product["isin"],
-                side="buy",
-                amount=amount,
-            )
-            say(
-                "Anbieter", f"Kauf über {amount} €: {order['status']}. {' '.join(order['reasons'])}"
-            )
-
-        # --- the provider asked the customer directly; the customer decides in the wallet ---
+        # --- scenario 3: outside the mandate, the customer is asked in the wallet ---
+        show(await agent.order("buy", Decimal(900), ""))
+        show(await agent.order("sell", Decimal(100), ""))
         requests = await as_customer(wallet, "GET", f"/customers/{customer}/confirmation-requests")
         for pending in (r for r in requests if r["status"] == "pending"):
             say("Wallet", f"Freigabeanfrage von {pending['provider_name']}: {pending['summary']}")
             await as_customer(wallet, "POST", f"/confirmation-requests/{pending['id']}/approval")
             say("Kunde", "In der Wallet freigegeben.")
-            order = await call(provider, "get_order", order_id=pending["subject_id"])
-            say("Anbieter", f"{pending['summary']}: {order['status']}.")
+        show(await agent.status())
 
-    for note in await as_customer(wallet, "GET", f"/customers/{customer}/notifications"):
-        say("Wallet", f"{note['provider_name']}: {note['message']}")
+        # --- scenario 4: manipulation attempts are refused ---
+        await try_to_skip_identification(agent)
+        await as_customer(wallet, "POST", f"/mandates/{mandate['id']}/revocation")
+        say("Kunde", "Mandat in der Wallet widerrufen.")
+        agent._auth = MandateAuth(
+            mandate_token=issued["token"],
+            mandate_id=mandate["id"],
+            provider_id=agent.chosen.provider.profile.provider_id if agent.chosen else "",
+            agent_key=agent.agent_key,
+        )
+        try:
+            async with agent._transactions() as provider:
+                await call(provider, "get_case", case_id=agent.case["case_id"])
+        except ToolRefused as refusal:
+            say("Anbieter", f"Widerrufenes Mandat abgelehnt: {refusal}")
 
-
-async def main(customer: str, wanted: str | None) -> None:
-    offers = await find_providers()
-    proposal = await compare(offers)
-    say("Agent", f"Vorschlag für den Sparplan: {proposal.name} (geringste Kosten).")
-
-    chosen = next((o for o in offers if wanted and wanted.lower() in o.name.lower()), proposal)
-    agreed = chosen is proposal
-    say("Kunde", f"Einverstanden mit {chosen.name}." if agreed else f"Ich wähle {chosen.name}.")
-    async with httpx2.AsyncClient(base_url=MOCKS_URL, timeout=30) as wallet:
-        await open_and_buy(customer, chosen, wallet)
+        for note in await as_customer(wallet, "GET", f"/customers/{customer}/notifications"):
+            say("Wallet", f"{note['provider_name']}: {note['message']}")
 
 
 if __name__ == "__main__":

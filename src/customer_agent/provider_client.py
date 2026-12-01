@@ -52,11 +52,28 @@ class MandateAuth(httpx2.Auth):
 @contextlib.asynccontextmanager
 async def connect(endpoint: str, auth: httpx2.Auth | None = None) -> AsyncIterator[Client]:
     """Open an MCP connection; with ``auth`` every request carries the customer's mandate."""
-    async with (
-        httpx2.AsyncClient(auth=auth, timeout=30) as http,
-        Client(streamable_http_client(endpoint, http_client=http)) as client,
-    ):
-        yield client
+    try:
+        async with (
+            httpx2.AsyncClient(auth=auth, timeout=30) as http,
+            Client(streamable_http_client(endpoint, http_client=http)) as client,
+        ):
+            yield client
+    except BaseExceptionGroup as group:
+        # The MCP client runs tasks in the background and reports errors as a group. A refusal
+        # raised by the caller inside the connection is handed back as what it is.
+        refusal = _first_refusal(group)
+        if refusal is None:
+            raise
+        raise refusal from None
+
+
+def _first_refusal(group: BaseExceptionGroup[BaseException]) -> ToolRefused | None:
+    for error in group.exceptions:
+        if isinstance(error, ToolRefused):
+            return error
+        if isinstance(error, BaseExceptionGroup) and (found := _first_refusal(error)):
+            return found
+    return None
 
 
 async def call(client: Client, tool: str, **arguments: Any) -> Any:
