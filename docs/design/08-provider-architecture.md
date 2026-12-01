@@ -147,6 +147,37 @@ Open for the target architecture: workflow engine choice.
 | Presence in German financial services | High | Growing | Tied to Azure |
 | Lock-in | Commercial licence | Open source, optional cloud | Azure only |
 
+## Security
+
+| Concern | Measure |
+| --- | --- |
+| Untrusted agent input | Strict schemas at the adapters; no free text reaches a decision; no LLM on the transaction path |
+| Authority of an action | Checked against a signed confirmation or mandate of the customer, never against the agent's claim |
+| Process integrity | State machine accepts only the allowed next actions; everything else is rejected and logged |
+| Personal data | Enters through the wallet or a trusted page, not through agent tools; encrypted at rest; field-level access in the back office |
+| Keys | Signing keys in a hardware security module; no secrets in containers |
+| Network | Only the edge is public; core, database and integration layer in a private network |
+| Abuse | Rate limits per agent identity; anomaly rules feed the policy engine |
+| Evidence | Append-only, hash-chained audit trail; signed artefacts in immutable storage |
+| Third parties | Every bought service behind an own interface, so it can be replaced |
+
+## Minimal cut and later extensions
+
+The architecture should not be more complex than the first use case needs.
+
+| Needed from the start | Added when required |
+| --- | --- |
+| Edge with rate limits | Second and third protocol adapter |
+| One protocol adapter | Mandate support beyond confirmations |
+| Discovery and offer service | Workflow engine (the state machine is enough for the first linear process) |
+| Onboarding and order logic with policy rules | Event streaming to other systems |
+| Step-up service | Shared platform features for partner banks |
+| Audit store | |
+| Integration with depot system and screening | |
+
+Scaling follows the two traffic classes above: the public surface scales out behind a cache, the
+transactional surface is small and scales with the database.
+
 ## Deployment sketch on Azure
 
 | Concern | Service |
