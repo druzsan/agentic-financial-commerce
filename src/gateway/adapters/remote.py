@@ -107,4 +107,4 @@ class SeedCatalog:
     seed: Seed
 
     async def find(self, isin: str) -> Product | None:
-        return next((product for product in self.seed.products if product.isin == isin), None)
+        return self.seed.product(isin)

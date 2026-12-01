@@ -3,6 +3,9 @@
 Cases and orders are stored as documents (JSONB) next to the columns that are queried. The
 audit trail is a table that is only ever appended to.
 
+The tables below describe the schema for queries. The schema itself is created and changed
+only by the migrations in ``migrations/``, one table per migration.
+
 Simplification of the prototype: every port call is its own transaction. A production system
 would store a state change and its audit event in one transaction.
 """
@@ -14,11 +17,14 @@ from typing import Any
 
 from sqlalchemy import (
     Column,
+    Date,
     DateTime,
     Integer,
     MetaData,
+    Numeric,
     String,
     Table,
+    delete,
     func,
     select,
 )
@@ -28,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from gateway.domain.audit import Actor, AuditEvent, next_event
 from gateway.domain.cases import Case, CaseStatus
 from gateway.domain.orders import Order
+from gateway.domain.simulation import PricePoint
 from gateway.ports import Clock
 
 metadata = MetaData()
@@ -72,9 +79,13 @@ one_time_values_table = Table(
 )
 
 
-async def create_tables(engine: AsyncEngine) -> None:
-    async with engine.begin() as connection:
-        await connection.run_sync(metadata.create_all)
+prices_table = Table(
+    "prices",
+    metadata,
+    Column("isin", String, primary_key=True),
+    Column("day", Date, primary_key=True),
+    Column("price", Numeric(18, 4), nullable=False),
+)
 
 
 @dataclass(frozen=True)
@@ -197,3 +208,24 @@ class PostgresOneTimeValues:
         )
         async with self.engine.begin() as connection:
             return (await connection.scalar(statement)) is not None
+
+
+@dataclass(frozen=True)
+class PostgresPrices:
+    engine: AsyncEngine
+
+    async def monthly(self, isin: str) -> Sequence[PricePoint]:
+        async with self.engine.connect() as connection:
+            rows = await connection.execute(
+                select(prices_table.c.day, prices_table.c.price)
+                .where(prices_table.c.isin == isin)
+                .order_by(prices_table.c.day)
+            )
+            return [PricePoint(day=row.day, price=row.price) for row in rows]
+
+    async def replace(self, isin: str, points: Sequence[PricePoint]) -> None:
+        """Store the price series of a product, replacing what was there."""
+        rows = [{"isin": isin, **point.model_dump()} for point in points]
+        async with self.engine.begin() as connection:
+            await connection.execute(delete(prices_table).where(prices_table.c.isin == isin))
+            await connection.execute(insert(prices_table), rows)

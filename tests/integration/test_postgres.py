@@ -1,4 +1,4 @@
-"""The storage adapters against a real PostgreSQL.
+"""The storage adapters and the migrations against a real PostgreSQL.
 
 Skipped unless TEST_DATABASE_URL is set, for example with the database of Docker Compose:
 
@@ -6,37 +6,77 @@ Skipped unless TEST_DATABASE_URL is set, for example with the database of Docker
 """
 
 import os
-from collections.abc import AsyncIterator
-from datetime import UTC, datetime, timedelta
+from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from gateway.adapters.postgres import (
     PostgresAuditLog,
     PostgresCases,
     PostgresOneTimeValues,
-    create_tables,
+    PostgresPrices,
     metadata,
 )
 from gateway.domain.audit import Actor, chain_is_intact
 from gateway.domain.cases import Case, CaseStatus
+from gateway.initialise import read_price_file
 
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(DATABASE_URL is None, reason="TEST_DATABASE_URL is not set")
 
 NOW = datetime(2030, 3, 1, 10, 0, tzinfo=UTC)
+ROOT = Path(__file__).parent.parent.parent
+
+
+@pytest.fixture(scope="module")
+def migrated_database() -> Iterator[None]:
+    """Build the schema with the migrations, down to nothing and up again."""
+    config = Config(str(ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "migrations"))
+    config.set_main_option("sqlalchemy.url", str(DATABASE_URL))
+    command.upgrade(config, "head")
+    command.downgrade(config, "base")
+    command.upgrade(config, "head")
+    yield
 
 
 @pytest.fixture
-async def engine() -> AsyncIterator[AsyncEngine]:
-    assert DATABASE_URL is not None
-    engine = create_async_engine(DATABASE_URL)
+async def engine(migrated_database: None) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(str(DATABASE_URL))
     async with engine.begin() as connection:
-        await connection.run_sync(metadata.drop_all)
-    await create_tables(engine)
+        for table in metadata.sorted_tables:
+            await connection.execute(table.delete())
     yield engine
     await engine.dispose()
+
+
+async def test_the_migrations_create_exactly_the_tables_the_adapters_use(
+    engine: AsyncEngine,
+) -> None:
+    async with engine.connect() as connection:
+        existing = await connection.run_sync(lambda sync: set(inspect(sync).get_table_names()))
+    assert existing - {"alembic_version"} == set(metadata.tables)
+
+
+async def test_prices_are_loaded_from_a_file_and_read_back_in_order(engine: AsyncEngine) -> None:
+    prices = PostgresPrices(engine)
+    points = read_price_file(ROOT / "seed" / "prices" / "XX0000000001.csv")
+    await prices.replace("XX0000000001", points)
+    await prices.replace("XX0000000001", points)  # loading twice changes nothing
+
+    stored = await prices.monthly("XX0000000001")
+    assert len(stored) == 121
+    assert stored[0].day == date(2016, 11, 30)
+    assert stored[0].price == Decimal("100.0000")
+    assert list(stored) == points
+    assert await prices.monthly("unknown") == []
 
 
 def a_case(case_id: str, status: CaseStatus) -> Case:

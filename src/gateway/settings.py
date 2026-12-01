@@ -18,11 +18,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GATEWAY_")
 
     seed_file: Path
+    prices_dir: Path
+    """Directory with one price file per product, used to initialise the database."""
     database_url: str
     mocks_url: str
     """Where wallet, screening and depot system are reached."""
     public_url: str
     """How agents and the wallet reach this gateway."""
+    signing_key_label: str | None = None
+    """Label of the demo signing key; defaults to the one the trust register expects."""
 
 
 class ProviderInfo(BaseModel):
@@ -53,6 +57,13 @@ class Seed(BaseModel):
     provider: ProviderInfo
     depot_models: tuple[DepotModel, ...]
     products: tuple[Product, ...]
+
+    def product(self, isin: str) -> Product | None:
+        return next((product for product in self.products if product.isin == isin), None)
+
+    def depot_model(self, model_id: str | None = None) -> DepotModel:
+        """The named depot model, or the first one."""
+        return next((m for m in self.depot_models if m.id == model_id), self.depot_models[0])
 
     @classmethod
     def load(cls, path: Path) -> "Seed":
