@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432" # for the integration tests; the gateways use the internal network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  # Wallet, trust register, screening and depot system: everything outside the gateway.
+  mocks:
+    build: .
+    command: uvicorn mocks.app:create_app --factory --host 0.0.0.0 --port 8000
+    environment:
+      MOCKS_REGISTER_FILE: /app/seed/register.json
+    ports:
+      - "8100:8000"
+
+  gateway-blau:
+    build: .
+    command: uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000
+    environment:
+      GATEWAY_SEED_FILE: /app/seed/blau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/blau
+      GATEWAY_MOCKS_URL: http://mocks:8000
+      GATEWAY_PUBLIC_URL: http://gateway-blau:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mocks:
+        condition: service_started
+    ports:
+      - "8001:8000"
+
+  # The scripted customer agent; started on demand:
+  #   docker compose run --rm agent
+  agent:
+    build: .
+    command: python -m customer_agent.scripted
+    environment:
+      MOCKS_URL: http://mocks:8000
+    depends_on:
+      - gateway-blau
+    profiles: ["agent"]
