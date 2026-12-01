@@ -14,3 +14,4 @@
 ## Language
 
 - Write all code, comments, and documentation in English unless explicitly instructed otherwise.
+- The user interface of the application is in German: everything a person reads in it, such as views, agent dialogue, provider content and notifications.
