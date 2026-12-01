@@ -1,6 +1,9 @@
 # 09 — Business questions: partner banks and payments to agent providers
 
-Status: draft for review · Related decision: D-16
+Status: analysis, no decision · Related entry: D-16
+
+This document analyses two business questions the agent channel raises. It lays out options and
+their consequences and deliberately recommends none: both are strategic decisions of the client.
 
 Figures and legal statements are as of 2026-12-01 and serve orientation. Items marked (S) come
 from secondary sources, items marked (own reading) are interpretation and need confirmation by
@@ -31,58 +34,43 @@ Distribution is therefore not a side topic. It is the economic backbone of the c
 
 ## Question 1: channel conflict
 
-| Option | Effect on partner banks | Risk |
+| Option | Effect on partner banks | Consequences and risks |
 | --- | --- | --- |
 | A **Cheaper direct agent channel** | Customers bypass the banks | Open conflict. Precedent: Allianz closed its cheaper direct brand in 2009 after resistance of its agents |
-| B **Home-bank attribution with the same price** | Every agent-originated customer is assigned to a partner bank, which receives the commission | Commission needs a real service in return (own reading of § 70 WpHG) |
-| C **Gateway as a shared platform of the network** | Partner banks appear with their own brand; the Fondsgesellschaft operates the technology | Higher coordination effort, slower start |
-| D **Separate brand for the agent channel** | Banks are not visibly bypassed | Brand dilution; conflict only hidden |
+| B **Assignment to a partner bank at the same price** | Every agent-originated customer is assigned to a bank, which receives the commission | Continuity with today's model; Deka's robo-advisor already assigns customers to their Sparkasse. The commission needs a real service in return (own reading of § 70 WpHG) |
+| C **Gateway as a shared platform of the network** | Partner banks appear with their own brand; the Fondsgesellschaft operates the technology | No bypass at all; higher coordination effort and slower start |
+| D **Separate brand for the agent channel** | Banks are not visibly bypassed | Brand dilution; the conflict is hidden, not solved |
 
-**Proposal: B now, C as the target.**
+Observations:
 
-- Every case carries a partner bank assignment: existing relationship of the customer, otherwise
-  the customer's choice, otherwise regional allocation.
-- The partner bank earns its commission through a defined service: it is the destination of
-  advisor hand-offs and of service requests of these customers.
-- Precedent in the client's own world: Deka's robo-advisor forwards or assigns customers to their
-  Sparkasse.
-
-What would overturn this: a ban on inducements for non-advised sales (was part of the original
-Commission proposal, later dropped), or partner banks unable to deliver the service that
-justifies the commission.
-
-### A harder question behind it
-
-Agents compare costs without sympathy. A front load of several percent is difficult to defend
-against a low-cost ETF at a neo-broker. The agent channel therefore puts pressure on the pricing
-model itself, not only on the channel. Possible answers (share classes without front load for the
-agent channel, a service fee instead of commission) reopen the conflict with the banks. This is a
-strategic decision of the client. This work names it and does not solve it.
+- Both reference companies already route their "direct" online opening through a partner bank.
+  The real starting point is closer to B and C than the task text suggests.
+- Agents compare costs without sympathy. A front load of several percent is difficult to defend
+  against a low-cost ETF at a neo-broker. The agent channel puts pressure on the pricing model
+  itself, not only on the channel.
+- Possible reactions on the pricing side (share classes without front load, a service fee
+  instead of commission) reopen the conflict with the banks.
 
 ## Question 2: paying the agent provider
 
-| Option | Classification (own reading) | Assessment |
+| Option | Classification (own reading) | Consequences and risks |
 | --- | --- | --- |
-| A **No payment** | — | Matches the market today: OpenAI charges no fee on purchases; brokers expose their connectors for free |
-| B **Fee per lead, without product steering** | Closest to a Tippgeber; boundary contested | Analogy: comparison portals are paid per conclusion. Acceptable only if disclosed and neutral |
-| C **Commission per transaction or on holdings** | Inducement; the recipient brokers or advises and needs a licence | Destroys the premise that the agent works for the customer |
-| D **The customer pays for the agent** | No inducement | Cleanest alignment; outside our control |
+| A **No payment** | — | Matches the market today: OpenAI charges no fee on purchases; brokers expose their connectors for free. The provider competes through the quality of its data |
+| B **Fee per lead, without product steering** | Closest to a Tippgeber; boundary contested | Analogy: comparison portals are paid per conclusion. Needs disclosure and neutrality |
+| C **Commission per transaction or on holdings** | Inducement; the recipient brokers or advises and needs a licence | Conflicts with the premise that the agent works for the customer |
+| D **The customer pays for the agent** | No inducement | Cleanest alignment of interests; outside the provider's control |
 
-**Proposal: design for A, tolerate B at most, exclude C.**
+Observations:
 
-- **Trust:** the value of an agent channel is that the agent acts for the customer. A provider
-  that pays for being recommended undermines exactly that.
+- **Trust:** the value of an agent channel rests on the agent acting for the customer. Payments
+  for recommendations weaken that.
 - **Regulation:** an agent that selects a fund from the user's context and submits the order is
   more than a tipster, see [02](02-advice-boundary.md). Payments would have to be disclosed and
   justified by both sides.
-- **Strategy:** comparison portals show the lock-in. About 90 % of their revenue comes from
-  provider commissions (S). Paying for visibility creates a gatekeeper.
-
-Without payment, the Fondsgesellschaft competes for agent attention through the quality of its
-data: complete, current, signed and verifiable. See [03](03-agent-interfaces.md).
-
-What would overturn this: agent platforms introduce paid placement as the only way to be listed.
-Then B with full disclosure is the fallback.
+- **Dependency:** comparison portals show the lock-in. About 90 % of their revenue comes from
+  provider commissions (S). Where visibility is paid for, a gatekeeper emerges.
+- **Market power:** if agent platforms make paid placement the only way to be listed, the
+  provider has little choice.
 
 ## Regulatory watchlist
 
@@ -91,10 +79,13 @@ Then B with full disclosure is the fallback.
   third-party AI tools).
 - No statement of BaFin or ESMA specific to AI agents found so far.
 
-## Prototype
+## What concept and prototype take from this
 
-- A case carries `partner_bank_id`; the advisor hand-off creates a lead for that bank.
-- No payment flow to agent providers.
+The technical design stays neutral towards these options:
+
+- A case carries a reference to a partner bank, which every option except A needs.
+- The advisor hand-off creates a lead for that bank.
+- There is no payment flow to agent providers; adding one would not change the architecture.
 
 ## Sources
 
