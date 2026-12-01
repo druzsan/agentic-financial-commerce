@@ -1,5 +1,6 @@
 """Opening a depot: the use cases an agent and the back office can trigger."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -7,7 +8,7 @@ from artefacts.mandate import Mandate
 from artefacts.vocabulary import Operation
 from gateway.application.authorization import AgentCredentials, Authorizer
 from gateway.application.errors import AccessDenied, DenialReason, NotFound, ProcessViolation
-from gateway.application.views import CaseView, case_view, notes_for_agent
+from gateway.application.views import CaseView, ReviewItem, case_view, review_item
 from gateway.domain.audit import Actor
 from gateway.domain.cases import CASE_PROCESS, Case, CaseEvent, CaseStatus
 from gateway.domain.policy import Decision, Outcome, combine, evaluate
@@ -32,6 +33,7 @@ from gateway.ports import (
 @dataclass(frozen=True)
 class OnboardingService:
     provider_name: str
+    depot_models: frozenset[str]
     authorizer: Authorizer
     cases: CaseRepository
     audit: AuditLog
@@ -51,6 +53,8 @@ class OnboardingService:
                 DenialReason.OPERATION_NOT_IN_MANDATE,
                 "mandate must cover depot opening and data release",
             )
+        if depot_model not in self.depot_models:
+            raise NotFound(f"depot model {depot_model}")
         now = self.clock()
         case = Case(
             id=self.new_id(),
@@ -90,7 +94,7 @@ class OnboardingService:
         )
         if on_identity.outcome is Outcome.REJECT:
             case = await self._advance(case, CaseEvent.IDENTITY_REJECTED, Actor.SYSTEM, on_identity)
-            return case_view(case, notes_for_agent(on_identity))
+            return case_view(case)
 
         case = case.model_copy(update={"identity": data.identity, "profile": data.profile})
         case = await self._advance(case, CaseEvent.IDENTITY_ACCEPTED, Actor.SYSTEM, on_identity)
@@ -111,13 +115,6 @@ class OnboardingService:
             else CaseEvent.CHECKS_PASSED
         )
         case = await self._advance(case, event, Actor.SYSTEM, decision)
-        return case_view(case, notes_for_agent(decision))
-
-    async def decide_review(self, case_id: str, *, approved: bool, reviewer: str) -> CaseView:
-        """Decision of the back office on a case in manual review."""
-        case = await self._load(case_id)
-        event = CaseEvent.REVIEW_APPROVED if approved else CaseEvent.REVIEW_REJECTED
-        case = await self._advance(case, event, Actor.BACK_OFFICE, reviewer=reviewer)
         return case_view(case)
 
     async def open_depot(self, credentials: AgentCredentials, case_id: str) -> CaseView:
@@ -129,14 +126,36 @@ class OnboardingService:
         case = case.model_copy(update={"depot_number": depot_number})
         case = await self._advance(case, CaseEvent.DEPOT_OPENED, Actor.AGENT)
         await self.wallet.notify(
-            case.customer_id,
-            f"{self.provider_name}: Ihr Depot {depot_number} wurde in Ihrem Auftrag eröffnet.",
+            case.customer_id, f"Ihr Depot {depot_number} wurde in Ihrem Auftrag eröffnet."
         )
         return case_view(case)
 
     async def get_case(self, credentials: AgentCredentials, case_id: str) -> CaseView:
         _, case = await self._authorized_case(credentials, case_id)
         return case_view(case)
+
+    # --- back office ---
+
+    async def list_cases(self, status: CaseStatus | None = None) -> Sequence[ReviewItem]:
+        return [review_item(case) for case in await self.cases.list(status)]
+
+    async def decide_review(self, case_id: str, *, approved: bool, reviewer: str) -> CaseView:
+        """Decision of the back office on a case in manual review."""
+        case = await self._load(case_id)
+        event = CaseEvent.REVIEW_APPROVED if approved else CaseEvent.REVIEW_REJECTED
+        try:
+            case = await self._advance(case, event, Actor.BACK_OFFICE, reviewer=reviewer)
+        except InvalidTransition as violation:
+            raise ProcessViolation(str(violation)) from violation
+        note = (
+            "Die Prüfung Ihres Antrags ist abgeschlossen. Die Depoteröffnung wird fortgesetzt."
+            if approved
+            else "Ihr Antrag kann leider nicht angenommen werden."
+        )
+        await self.wallet.notify(case.customer_id, note)
+        return case_view(case)
+
+    # --- helpers ---
 
     async def _load(self, case_id: str) -> Case:
         case = await self.cases.get(case_id)
@@ -176,15 +195,15 @@ class OnboardingService:
     ) -> Case:
         """Move the case to its next state, store it and record why."""
         previous = case.status
-        case = case.model_copy(
-            update={
-                "status": CASE_PROCESS.next_state(previous, event),
-                "updated_at": self.clock(),
-            }
-        )
-        await self.cases.save(case)
-        record: dict[str, Any] = {"from": previous.value, "to": case.status.value, **details}
+        changes: dict[str, Any] = {
+            "status": CASE_PROCESS.next_state(previous, event),
+            "updated_at": self.clock(),
+        }
+        record: dict[str, Any] = {"from": previous.value, "to": changes["status"].value, **details}
         if decision is not None:
+            changes["findings"] = decision.findings
             record |= {"outcome": decision.outcome.value, "rules": decision.rule_ids}
+        case = case.model_copy(update=changes)
+        await self.cases.save(case)
         await self.audit.append(case.id, event.value, actor, record)
         return case

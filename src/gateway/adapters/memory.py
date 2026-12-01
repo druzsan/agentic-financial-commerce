@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from gateway.domain.audit import Actor, AuditEvent, next_event
-from gateway.domain.cases import Case
+from gateway.domain.cases import Case, CaseStatus
 from gateway.domain.orders import Order
 from gateway.ports import Clock
 
@@ -21,6 +21,9 @@ class InMemoryCases:
 
     async def save(self, case: Case) -> None:
         self._cases[case.id] = case
+
+    async def list(self, status: CaseStatus | None = None) -> Sequence[Case]:
+        return [case for case in self._cases.values() if status in (None, case.status)]
 
 
 @dataclass

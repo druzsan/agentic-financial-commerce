@@ -1,18 +1,26 @@
-"""What an agent gets to see.
+"""What an agent gets to see, and what the back office gets to see.
 
-Views contain status, allowed next steps and explanations, but no personal data. Reasons for a
-manual review are not disclosed; the agent only learns that the case is being reviewed.
+Views for agents contain status, allowed next steps and explanations, but no personal data.
+Reasons for a manual review are not disclosed to the agent; it only learns that the case is
+being reviewed.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
 from gateway.domain.cases import NEXT_ACTIONS, AgentAction, Case, CaseStatus
 from gateway.domain.orders import Order, OrderSide, OrderStatus
-from gateway.domain.policy import Decision, Outcome
+from gateway.domain.policy import Finding, Outcome
 
 REVIEW_NOTE = "Ihr Antrag wird geprüft. Sie erhalten eine Nachricht, sobald die Prüfung endet."
+REJECTION_NOTE = "Ihr Antrag kann leider nicht angenommen werden."
+
+
+def euro(amount: Decimal) -> str:
+    """Format an amount the German way, for example ``900,00 €``."""
+    return f"{amount:.2f}".replace(".", ",") + " €"
 
 
 class CaseView(BaseModel):
@@ -40,18 +48,33 @@ class OrderView(BaseModel):
     """Set while the order waits for the customer: what the confirmation must be bound to."""
 
 
-def notes_for_agent(decision: Decision) -> tuple[str, ...]:
-    if decision.outcome is Outcome.MANUAL_REVIEW:
+class ReviewItem(BaseModel):
+    """A case as the back office sees it, with the customer's data and the reasons."""
+
+    model_config = ConfigDict(frozen=True)
+
+    case_id: str
+    status: CaseStatus
+    customer_name: str
+    birth_date: date | None
+    findings: tuple[Finding, ...]
+
+
+def _notes(case: Case) -> tuple[str, ...]:
+    if case.status is CaseStatus.IN_REVIEW:
         return (REVIEW_NOTE,)
-    return tuple(f.message for f in decision.findings if f.outcome is decision.outcome)
+    if case.status is CaseStatus.REJECTED:
+        stated = tuple(f.message for f in case.findings if f.outcome is Outcome.REJECT)
+        return stated or (REJECTION_NOTE,)
+    return ()
 
 
-def case_view(case: Case, notes: tuple[str, ...] = ()) -> CaseView:
+def case_view(case: Case) -> CaseView:
     return CaseView(
         case_id=case.id,
         status=case.status,
         next_actions=NEXT_ACTIONS[case.status],
-        notes=notes,
+        notes=_notes(case),
         depot_number=case.depot_number,
     )
 
@@ -66,4 +89,15 @@ def order_view(order: Order) -> OrderView:
         amount=order.amount,
         reasons=tuple(finding.message for finding in order.findings),
         content_hash=order.content_hash() if waiting else None,
+    )
+
+
+def review_item(case: Case) -> ReviewItem:
+    identity = case.identity
+    return ReviewItem(
+        case_id=case.id,
+        status=case.status,
+        customer_name=f"{identity.given_name} {identity.family_name}" if identity else "",
+        birth_date=identity.birth_date if identity else None,
+        findings=case.findings,
     )

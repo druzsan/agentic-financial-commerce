@@ -6,6 +6,7 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 from artefacts.wallet_data import CustomerProfile, Identity
+from gateway.domain.policy import Finding
 from gateway.domain.state_machine import StateMachine
 
 
@@ -74,5 +75,7 @@ class Case(BaseModel):
     identity: Identity | None = None
     profile: CustomerProfile | None = None
     depot_number: str | None = None
+    findings: tuple[Finding, ...] = ()
+    """Rules that applied in the last decision on this case."""
     created_at: datetime
     updated_at: datetime

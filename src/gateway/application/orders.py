@@ -8,7 +8,7 @@ from artefacts.confirmation import verify_confirmation
 from artefacts.tokens import ArtefactError, KeyResolver
 from gateway.application.authorization import AgentCredentials, Authorizer
 from gateway.application.errors import AccessDenied, DenialReason, NotFound, ProcessViolation
-from gateway.application.views import OrderView, order_view
+from gateway.application.views import OrderView, euro, order_view
 from gateway.domain.audit import Actor
 from gateway.domain.cases import Case, CaseStatus
 from gateway.domain.orders import (
@@ -20,12 +20,14 @@ from gateway.domain.orders import (
     OrderStatus,
 )
 from gateway.domain.policy import Outcome, evaluate
+from gateway.domain.products import Product
 from gateway.domain.rules import ORDER_RULES, OrderContext
 from gateway.domain.state_machine import InvalidTransition
 from gateway.ports import (
     AuditLog,
     CaseRepository,
     Clock,
+    ConfirmationRequest,
     DepotSystem,
     IdFactory,
     OneTimeValues,
@@ -40,9 +42,15 @@ EVENT_FOR_OUTCOME = {
 }
 
 
+def describe(order: Order, product: Product | None = None) -> str:
+    """One line a customer can read, for example on the approval screen of the wallet."""
+    verb = "Kauf" if order.side is OrderSide.BUY else "Verkauf"
+    what = f"{product.name} ({order.isin})" if product else order.isin
+    return f"{verb} über {euro(order.amount)}: {what}"
+
+
 @dataclass(frozen=True)
 class OrderService:
-    provider_name: str
     authorizer: Authorizer
     trusted_wallet_keys: KeyResolver
     cases: CaseRepository
@@ -83,6 +91,11 @@ class OrderService:
             raise ValueError("amount must be positive")
 
         earlier = await self.orders.list_for_mandate(mandate.id)
+        purchases = (
+            order.amount
+            for order in earlier
+            if order.side is OrderSide.BUY and order.status in BUDGET_RELEVANT
+        )
         decision = evaluate(
             ORDER_RULES,
             OrderContext(
@@ -91,14 +104,7 @@ class OrderService:
                 product=product,
                 side=side,
                 amount=amount,
-                already_spent=sum(
-                    (
-                        o.amount
-                        for o in earlier
-                        if o.side is OrderSide.BUY and o.status in BUDGET_RELEVANT
-                    ),
-                    start=Decimal(0),
-                ),
+                already_spent=sum(purchases, start=Decimal(0)),
             ),
         )
         now = self.clock()
@@ -120,6 +126,25 @@ class OrderService:
             order = await self._execute(order, case, event, Actor.AGENT, record)
         else:
             order = await self._advance(order, event, Actor.SYSTEM, record)
+        if order.status is OrderStatus.AWAITING_CUSTOMER:
+            # The request goes to the wallet directly, so the customer sees what the provider
+            # will execute and not what an agent says it will.
+            await self.wallet.request_confirmation(
+                ConfirmationRequest(
+                    customer_id=case.customer_id,
+                    subject_id=order.id,
+                    content_hash=order.content_hash(),
+                    summary=describe(order, product),
+                    reasons=tuple(finding.message for finding in order.findings),
+                )
+            )
+        return order_view(order)
+
+    async def get_order(self, credentials: AgentCredentials, order_id: str) -> OrderView:
+        mandate = await self.authorizer.authorize(credentials)
+        order = await self._load_order(order_id)
+        if order.mandate_id != mandate.id:
+            raise AccessDenied(DenialReason.NOT_YOUR_CASE)
         return order_view(order)
 
     async def confirm_order(self, order_id: str, confirmation_token: str) -> OrderView:
@@ -139,16 +164,16 @@ class OrderService:
                 confirmation_token, resolve_key=self.trusted_wallet_keys, now=self.clock()
             )
         except ArtefactError as error:
-            raise await self._denied(case, DenialReason.INVALID_CONFIRMATION, order) from error
+            raise await self._refused(case, DenialReason.INVALID_CONFIRMATION, order) from error
         matches = (
             confirmation.customer_id == case.customer_id
             and confirmation.subject_id == order.id
             and confirmation.content_hash == order.content_hash()
         )
         if not matches:
-            raise await self._denied(case, DenialReason.CONFIRMATION_MISMATCH, order)
+            raise await self._refused(case, DenialReason.CONFIRMATION_MISMATCH, order)
         if not await self.one_time_values.use_once(confirmation.id, confirmation.expires_at):
-            raise await self._denied(case, DenialReason.ALREADY_USED, order)
+            raise await self._refused(case, DenialReason.ALREADY_USED, order)
 
         order = await self._execute(
             order, case, OrderEvent.CONFIRMED, Actor.CUSTOMER, {"confirmation_id": confirmation.id}
@@ -164,8 +189,7 @@ class OrderService:
             raise ProcessViolation(str(violation)) from violation
         return order_view(order)
 
-    async def get_order(self, order_id: str) -> OrderView:
-        return order_view(await self._load_order(order_id))
+    # --- helpers ---
 
     async def _load_case(self, case_id: str) -> Case:
         case = await self.cases.get(case_id)
@@ -179,7 +203,7 @@ class OrderService:
             raise NotFound(f"order {order_id}")
         return order
 
-    async def _denied(self, case: Case, reason: DenialReason, order: Order) -> AccessDenied:
+    async def _refused(self, case: Case, reason: DenialReason, order: Order) -> AccessDenied:
         await self.audit.append(
             case.id,
             "confirmation_refused",
@@ -215,9 +239,6 @@ class OrderService:
         ORDER_PROCESS.next_state(order.status, event)  # refuse before touching the depot system
         await self.depot_system.execute_order(case.depot_number, order)
         order = await self._advance(order, event, actor, record)
-        verb = "Kauf" if order.side is OrderSide.BUY else "Verkauf"
-        await self.wallet.notify(
-            case.customer_id,
-            f"{self.provider_name}: {verb} über {order.amount} € ({order.isin}) wurde ausgeführt.",
-        )
+        product = await self.catalog.find(order.isin)
+        await self.wallet.notify(case.customer_id, f"Ausgeführt: {describe(order, product)}")
         return order

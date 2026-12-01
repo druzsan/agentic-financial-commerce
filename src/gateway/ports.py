@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from artefacts.wallet_data import CustomerData, Identity
 from gateway.domain.audit import Actor, AuditEvent
-from gateway.domain.cases import Case
+from gateway.domain.cases import Case, CaseStatus
 from gateway.domain.orders import Order
 from gateway.domain.products import Product
 
@@ -28,9 +28,22 @@ class ScreeningResult(BaseModel):
     sanctions_hit: bool
 
 
+class ConfirmationRequest(BaseModel):
+    """What the customer is asked to confirm, shown by the wallet, not by the agent."""
+
+    model_config = ConfigDict(frozen=True)
+
+    customer_id: str
+    subject_id: str
+    content_hash: str
+    summary: str
+    reasons: tuple[str, ...]
+
+
 class CaseRepository(Protocol):
     async def get(self, case_id: str) -> Case | None: ...
     async def save(self, case: Case) -> None: ...
+    async def list(self, status: CaseStatus | None = None) -> Sequence[Case]: ...
 
 
 class OrderRepository(Protocol):
@@ -63,6 +76,7 @@ class Wallet(Protocol):
 
     async def is_revoked(self, mandate_id: str) -> bool: ...
     async def notify(self, customer_id: str, message: str) -> None: ...
+    async def request_confirmation(self, request: ConfirmationRequest) -> None: ...
 
 
 class Screening(Protocol):

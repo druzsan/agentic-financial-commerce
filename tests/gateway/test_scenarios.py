@@ -41,7 +41,7 @@ async def test_happy_path_needs_no_customer_interaction(world: World) -> None:
     assert case.next_actions == (AgentAction.PLACE_ORDER,)
 
     assert world.wallet.notifications == [
-        ("anna", "Blau Invest: Ihr Depot DEPOT-0001 wurde in Ihrem Auftrag eröffnet.")
+        ("anna", "Ihr Depot DEPOT-0001 wurde in Ihrem Auftrag eröffnet.")
     ]
     assert await world.audit_types(case.case_id) == [
         "case_started",
@@ -63,6 +63,10 @@ async def test_pep_hit_waits_for_the_back_office(world: World) -> None:
 
     with pytest.raises(ProcessViolation):
         await world.onboarding.open_depot(world.credentials(mandate), case.case_id)
+
+    (waiting,) = await world.onboarding.list_cases(CaseStatus.IN_REVIEW)
+    assert waiting.customer_name == "Bernd Brandt"  # the back office sees who and why
+    assert [finding.rule_id for finding in waiting.findings] == ["pep"]
 
     case = await world.onboarding.decide_review(case.case_id, approved=True, reviewer="m.keller")
     assert case.status is CaseStatus.CLEARED
@@ -176,9 +180,10 @@ async def test_order_inside_the_mandate_is_executed_at_once(world: World) -> Non
     )
     assert order.status is OrderStatus.EXECUTED
     assert world.depot_system.executed_orders == [order.order_id]
+    assert world.wallet.requests == []
     assert world.wallet.notifications[-1] == (
         "anna",
-        "Blau Invest: Kauf über 200 € (XX0000000001) wurde ausgeführt.",
+        "Ausgeführt: Kauf über 200,00 €: Indexa MSCI World UCITS ETF (XX0000000001)",
     )
 
 
@@ -194,6 +199,11 @@ async def test_order_above_the_budget_needs_the_customer(world: World) -> None:
         "Der Betrag liegt über dem im Mandat erlaubten Höchstbetrag je Auftrag.",
     )
     assert world.depot_system.executed_orders == []
+
+    # The provider asks the customer directly, through the wallet.
+    (request,) = world.wallet.requests
+    assert request.summary == "Kauf über 900,00 €: Indexa MSCI World UCITS ETF (XX0000000001)"
+    assert request.content_hash == order.content_hash
 
     order = await world.orders.confirm_order(order.order_id, world.confirm(order))
     assert order.status is OrderStatus.EXECUTED

@@ -1,7 +1,7 @@
 """A small world for scenario tests: one provider, a wallet with personas, and an agent."""
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import count
 from typing import Any
@@ -14,7 +14,7 @@ from artefacts.keys import generate_private_key, public_key_to_text
 from artefacts.mandate import Mandate, issue_mandate
 from artefacts.proof import issue_agent_proof
 from artefacts.vocabulary import Operation, ProductClass
-from artefacts.wallet_data import CustomerData, CustomerProfile, Identity
+from artefacts.wallet_data import CustomerData, Identity
 from gateway.adapters.memory import (
     InMemoryAuditLog,
     InMemoryCases,
@@ -28,7 +28,8 @@ from gateway.application.views import OrderView
 from gateway.domain.cases import Case
 from gateway.domain.orders import Order
 from gateway.domain.products import Product
-from gateway.ports import ScreeningResult
+from gateway.ports import ConfirmationRequest, ScreeningResult
+from mocks.personas import PEP_FAMILY_NAMES, personas
 
 START = datetime(2030, 3, 1, 10, 0, tzinfo=UTC)
 PROVIDER_ID = "LEI-BLAU-INVEST"
@@ -51,54 +52,14 @@ MANAGED_FUND = Product(
 )
 
 
-def persona(
-    customer_id: str,
-    *,
-    family_name: str,
-    birth_date: date = date(1990, 5, 17),
-    tax_residencies: frozenset[str] = frozenset({"DE"}),
-    experienced_with: frozenset[ProductClass] = frozenset(
-        {ProductClass.INDEX_FUND, ProductClass.MANAGED_EQUITY_FUND}
-    ),
-) -> CustomerData:
-    return CustomerData(
-        customer_id=customer_id,
-        identity=Identity(
-            given_name=customer_id.capitalize(),
-            family_name=family_name,
-            birth_date=birth_date,
-            nationality="DE",
-            address="Musterstraße 1, 60311 Frankfurt am Main",
-        ),
-        profile=CustomerProfile(
-            tax_id="12345678901",
-            tax_residencies=tax_residencies,
-            pep_self_declared=False,
-            own_account=True,
-            experienced_with=experienced_with,
-            reference_iban="DE02120300000000202051",
-            signed_at=START - timedelta(days=30),
-        ),
-    )
-
-
-PERSONAS = {
-    data.customer_id: data
-    for data in (
-        persona("anna", family_name="Albrecht"),
-        persona("bernd", family_name="Brandt"),
-        persona("clara", family_name="Conrad", experienced_with=frozenset()),
-        persona("dana", family_name="Dietrich", tax_residencies=frozenset({"DE", "US"})),
-        persona("emil", family_name="Engel", birth_date=date(2015, 1, 1)),
-    )
-}
-PEP_FAMILY_NAMES = {"Brandt"}
+PERSONAS = personas(START)
 
 
 @dataclass
 class FakeWallet:
     revoked: set[str] = field(default_factory=set)
     notifications: list[tuple[str, str]] = field(default_factory=list)
+    requests: list[ConfirmationRequest] = field(default_factory=list)
 
     async def release_customer_data(self, mandate_token: str) -> CustomerData:
         claims = jwt.decode(mandate_token, options={"verify_signature": False})
@@ -109,6 +70,9 @@ class FakeWallet:
 
     async def notify(self, customer_id: str, message: str) -> None:
         self.notifications.append((customer_id, message))
+
+    async def request_confirmation(self, request: ConfirmationRequest) -> None:
+        self.requests.append(request)
 
 
 class FakeScreening:
@@ -160,6 +124,7 @@ class World:
         )
         self.onboarding = OnboardingService(
             provider_name="Blau Invest",
+            depot_models=frozenset({"standard"}),
             authorizer=authorizer,
             cases=cases,
             audit=self.audit,
@@ -170,7 +135,6 @@ class World:
             new_id=self.new_id,
         )
         self.orders = OrderService(
-            provider_name="Blau Invest",
             authorizer=authorizer,
             trusted_wallet_keys=self.trusted_wallet_keys,
             cases=cases,
