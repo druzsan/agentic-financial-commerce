@@ -10,6 +10,7 @@ dependencies = [
     "httpx2>=2.16.2",
     "mcp>=2.3.0",
     "pydantic>=2.9",
+    "pydantic-ai-slim[openai]>=2.77.0",
     "pydantic-settings>=2.16.3",
     "pyjwt[crypto]>=2.9",
     "sqlalchemy[asyncio]>=2.1.9",
