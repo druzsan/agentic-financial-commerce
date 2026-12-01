@@ -1,12 +1,13 @@
 # 10 — Prototype scope
 
-Status: draft for review · Related decisions: D-08, D-09, D-10, D-11
+Status: draft for review · Related decisions: D-08, D-09, D-10, D-11, D-12
 
 ## Goal
 
-Show one end-to-end scenario that makes the concept tangible: an agent can find and verify the
-Fondsgesellschaft, open a depot and buy a fund, and the system reliably stops whenever a human is
-required or the agent misbehaves. The weight is on the provider side.
+Show one end-to-end scenario of the 2030 picture: a customer authorises an agent once, the agent
+finds and verifies providers, compares them, opens a depot and buys a fund, and the system
+reliably stops whenever a human is required or the agent misbehaves. The weight is on the
+provider side.
 
 ## What is real and what is mocked
 
@@ -16,39 +17,31 @@ required or the agent misbehaves. The weight is on the provider side.
 | MCP adapter | Real | One adapter proves the adapter idea |
 | PostgreSQL | Real | See [08](08-provider-architecture.md) |
 | Customer agent | Real, small | PydanticAI; OpenAI model or scripted model |
-| Wallet, identification, QES | Mock | Scripted personas |
+| EUDI Wallet: identity data, customer profile, mandate, approvals | Mock | Scripted personas; behaves as assumed for 2030, see [06](06-identity-and-authorization.md) |
+| Trust register | Mock | Lets the agent verify the provider, see [07](07-provider-trust.md) |
 | PEP and sanctions screening | Mock | Scripted hits per persona |
 | Depot / core banking system | Mock | Returns depot number, executes orders |
-| Trust registry (supervisory register) | Mock | Lets the agent verify the provider |
-| User interface | Minimal | Approval screen, back-office queue, audit timeline |
+| User interface | Minimal | Four views, see below |
 
 No LLM runs on the provider side.
 
-## Scenarios
+## Three fictional providers
 
-| # | Scenario | Shows |
-| --- | --- | --- |
-| 1 | "Compare two depots" | Discovery, provider verification, machine-readable offers; no personal data |
-| 2 | "Open the depot and buy fund X" (happy path) | Full onboarding and order with customer step-ups |
-| 3 | Escalation | PEP hit goes to the back office; Angemessenheit warning goes to the customer; request for advice becomes a hand-off |
-| 4 | Manipulation | Skipped step, forged confirmation, data contradicting the verified identity, look-alike provider |
+The same gateway image runs three times with different seed data. This also shows that the
+gateway is configuration, not one-off code. A fourth endpoint is a look-alike that fails
+verification.
 
-Customer step-ups are bundled into one approval screen where possible (delegation scenario D2 in
-[06](06-identity-and-authorization.md)). A standing mandate for later purchases (D3) is an
-optional extension.
+| | Blau Invest | Rot Invest | Grau Broker |
+| --- | --- | --- | --- |
+| Modelled on | Union Investment | Deka | Neo-broker |
+| Colour in the UI | Blue | Red | Grey |
+| Own managed funds | Yes | Yes | No |
+| Index products (MSCI World, MSCI Emerging Markets) | Yes | Yes | Yes |
+| Partner banks | Yes | Yes | No |
+| Cost level | Higher | Higher | Low |
 
-## Two fictional providers
-
-Scenario 1 compares the depots of two different Fondsgesellschaften. The same gateway image runs
-twice with different seed data, which also shows that the gateway is configuration, not one-off
-code. A third endpoint is a look-alike that fails verification.
-
-| | Blau Invest | Rot Invest |
-| --- | --- | --- |
-| Modelled on | Union Investment | Deka |
-| Colour in the UI | Blue | Red |
-
-Working names; both are fictional.
+Consequence for the agent: for index products it compares all three; for managed funds only
+Blau Invest and Rot Invest remain.
 
 ### Comparison dimensions
 
@@ -62,17 +55,28 @@ Working names; both are fictional.
 
 ### Product catalogue (seed data)
 
-Each provider offers:
-
-- Own actively managed funds, available only there (unique positions).
-- Index products on MSCI World and MSCI Emerging Markets from different issuers, without extra
-  depot fee.
+- Blau Invest and Rot Invest: own actively managed funds, available only there, plus index
+  products from different issuers without extra depot fee.
+- Grau Broker: index products only.
 
 The catalogues overlap on purpose in two ways: the same index from different issuers (compare
-TER), and the same product at both providers (compare order and depot costs).
+TER), and the same product at several providers (compare order and depot costs).
 
 All prices, fees and time series are synthetic demo data and are labelled as such in every
 response.
+
+## Scenarios
+
+| # | Scenario | Shows |
+| --- | --- | --- |
+| 1 | "Vergleiche Depots für einen Sparplan" | Discovery, provider verification, machine-readable offers, simulation rendered by the agent; no personal data |
+| 2 | Mandate, then "Eröffne das Depot und kaufe Fonds X" | Customer sets limits once in the wallet; the agent opens the depot and buys without further interaction |
+| 3 | Escalation | Order above the budget and a sale outside the mandate go back to the customer; PEP hit goes to the back office; Angemessenheit warning goes to the customer |
+| 4 | Manipulation | Altered mandate, skipped step, data contradicting the verified identity, look-alike provider |
+
+In scenario 2 the agent may propose a provider and a product on the basis of the provider data.
+It acts only after the customer agreed in the chat. The legal side of such proposals is covered
+in [02](02-advice-boundary.md) and is not a subject of the demo.
 
 ## Personas (scripted in the mocks)
 
@@ -82,6 +86,24 @@ response.
 | Bernd | Flagged as PEP by the screening mock: back-office review |
 | Clara | No experience with the chosen product class: Angemessenheit warning |
 | Dana | US tax residency: rejected in the agent channel |
+
+## Language
+
+| Artefact | Language |
+| --- | --- |
+| Everything a person reads or hears: all UI views, agent dialogue, provider content (product texts, notices, contract documents), notifications | German |
+| Code, comments, identifiers, tool names and schemas, repository documentation | English |
+
+## User interface
+
+One small web application with four views:
+
+| View | Side | Content |
+| --- | --- | --- |
+| Kundenagent | Customer | Chat; renders comparisons and simulation charts from provider data in the providers' colours |
+| Wallet | Customer | Issue and revoke a mandate, approve step-ups, notifications |
+| Backoffice | Provider | Queue of cases in manual review, approve or reject |
+| Audit-Protokoll | Provider | Timeline of a case with every decision and its basis |
 
 ## Stack
 
@@ -100,35 +122,32 @@ response.
 
 | Service | Content |
 | --- | --- |
-| `gateway-blau`, `gateway-rot` | Agent gateway of the two fictional providers |
+| `gateway-blau`, `gateway-rot`, `gateway-grau` | Agent gateway of the three fictional providers |
 | `lookalike` | Endpoint with an unverifiable identity |
 | `postgres` | Database |
-| `mocks` | Wallet, screening, depot system, trust registry |
-| `ui` | Approval screen, back-office queue, audit timeline |
-| `agent` | Customer agent, started on demand |
-
-## Out of scope
-
-- Real identification, real signatures, real orders.
-- Advice (Anlageberatung), see [02](02-advice-boundary.md).
-- Authentication of back-office users.
-- Production hardening, high availability.
+| `mocks` | Wallet, trust register, screening, depot system |
+| `agent` | Customer agent with a small API for the chat view |
+| `ui` | The four views |
 
 ## Build order
 
 Each step leaves a runnable state, so the work can stop after any of them.
 
-1. Gateway core with policy, audit and MCP adapter; mocks; scripted agent; happy path.
+1. Gateway core with mandate check, policy, audit and MCP adapter; mocks; scripted agent; happy path.
 2. Escalation and manipulation cases.
-3. Second provider, comparison and portfolio simulation; look-alike.
-4. Minimal UI.
+3. Three providers, comparison and portfolio simulation; look-alike.
+4. UI.
 5. Customer agent with a live LLM.
-6. Standing mandate for later purchases.
+
+## Out of scope
+
+- Real identification, real signatures, real orders.
+- Advice by the provider, see [02](02-advice-boundary.md).
+- Authentication of back-office users.
+- Production hardening, high availability.
 
 ## Open points
 
 - Index products with real, recognisable product names or fictional issuers. Proposal: fictional
   issuers on real indices, so no real product is shown with invented figures.
-- Whether the UI is worth its cost. Proposal: yes, minimal. Without it the step-ups and the audit
-  trail are invisible in a demo.
 - Live LLM versus scripted run in the demo is decided after the first complete run.

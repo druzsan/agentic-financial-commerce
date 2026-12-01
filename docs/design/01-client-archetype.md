@@ -69,8 +69,8 @@ A fund company in the style of both references:
 - Own digital channel for adults, plus a network of partner banks with customer assignment.
 
 The prototype contains two such companies, so that an agent can compare them: Blau Invest
-(modelled on Union Investment) and Rot Invest (modelled on Deka), see
-[10](10-prototype-scope.md).
+(modelled on Union Investment) and Rot Invest (modelled on Deka). A third provider, Grau Broker,
+stands for a neo-broker that offers index products only, see [10](10-prototype-scope.md).
 
 ## Sources
 
