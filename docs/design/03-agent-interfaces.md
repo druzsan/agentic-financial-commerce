@@ -89,7 +89,23 @@ them.
 
 A comparison shows only what the customer asked about. A question about managed funds leaves
 out providers without such funds and shows no index products; a question about index funds does
-the opposite. The agent decides this from the product data, the provider cannot influence it.
+the opposite; a question about one provider shows the conditions of that provider only. The
+agent decides this from the product data, the provider cannot influence it.
+
+A comparison is a choice of providers and of products at each of them, so every combination
+is possible with the same public tools:
+
+| Question | Lines in the chart | What tells the lines apart |
+| --- | --- | --- |
+| One product in several depots | One per provider | The providers' colours. The product is the same, so the difference is the providers' costs |
+| Several products in one depot, for example one index from several issuers | One per product | One colour per product |
+| Different products in different depots, one each | One per provider | The providers' colours, each line named with its product |
+| Several products in several depots | One per product and depot | One colour per product; the line style tells the depots apart, so the same product keeps its colour everywhere |
+
+Colour always encodes what differs between the lines. A chart holds at most eight lines. A
+broader question, such as a comparison of everything, lists all products in the table and
+draws one line per provider: an index product that all of them offer, and one managed equity
+fund each.
 
 ## Portfolio simulation
 

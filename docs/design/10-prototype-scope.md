@@ -42,7 +42,8 @@ verification.
 | Cost level | Higher | Higher | Low |
 
 Consequence for the agent: for index products it compares all three; for managed funds only
-Blau Invest and Rot Invest remain.
+Blau Invest and Rot Invest remain. A question can also narrow the comparison to one provider
+or to named products; the combinations are listed in [03](03-agent-interfaces.md).
 
 ### Comparison dimensions
 
@@ -116,7 +117,7 @@ One small web application with five views:
 
 | View | Side | Content |
 | --- | --- | --- |
-| Kundenagent | Customer | Chats, new and earlier ones; renders portraits, comparisons and simulation charts from provider data in the providers' colours |
+| Kundenagent | Customer | Chats, new and earlier ones; renders portraits, comparisons and simulation charts from provider data; colour shows what differs between the lines of a chart, providers or products |
 | Wallet | Customer | Issue and revoke a mandate, approve step-ups, notifications |
 | Personen | Customer | Choose a prepared person or add one of one's own |
 | Backoffice | Provider | Queue of cases in manual review, approve or reject |

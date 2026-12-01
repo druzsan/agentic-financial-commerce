@@ -108,7 +108,7 @@ http://localhost:8080 shows both sides of the process.
 
 | View | Side | What it shows |
 | --- | --- | --- |
-| Kundenagent | Customer | Chats with the agent, new and earlier ones: verified and discarded providers, each provider in its own words, the comparison limited to what was asked, simulations as charts in the providers' colours, cases and orders |
+| Kundenagent | Customer | Chats with the agent, new and earlier ones: verified and discarded providers, each provider in its own words, the comparison limited to the providers and products that were asked about, simulations as charts, cases and orders |
 | Wallet | Customer | Identity data and customer profile, the mandate for the agent, approval requests of providers, notifications |
 | Personen | Customer | The prepared persons and a form to add a person of one's own |
 | Backoffice | Provider | Cases the rules could not decide alone, with the rule and its legal basis |
@@ -117,7 +117,11 @@ http://localhost:8080 shows both sides of the process.
 A walk through all four scenarios, and a few things to try:
 
 1. **Kundenagent:** "Vergleiche Depots für einen Sparplan", or with a language model any
-   sentence of your own. The look-alike is discarded; three providers are compared.
+   sentence of your own. The look-alike is discarded; three providers are compared. Narrower
+   questions show only what they ask about: "Vergleiche alle gemanagten Fonds von Rot Invest"
+   (several products in one depot), "Vergleiche den Indexa MSCI World UCITS ETF in allen
+   Depots" (one product in several depots), "Vergleiche BlauGlobal mit Rot-Weltchampions"
+   (different products in different depots).
 2. "Eröffne ein Depot bei Blau Invest". The agent asks for a mandate.
 3. **Wallet:** sign the mandate. Back in the chat, repeat the request: the depot is opened
    without further questions.
