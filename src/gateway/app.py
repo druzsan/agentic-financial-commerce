@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import httpx2
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -130,6 +131,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
 
     app = FastAPI(title=f"Agent gateway of {provider.name}", lifespan=lifespan)
+    # The back-office views run in the browser on another port; this is a local demo.
+    app.add_middleware(
+        CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+    )
     for path, server in ((PUBLIC_PATH, public_mcp), (TRANSACTION_PATH, transaction_mcp)):
         # Stateless: every tool call is an independent HTTP request, as in the 2026 protocol.
         mcp_app = server.streamable_http_app(

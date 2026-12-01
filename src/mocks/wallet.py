@@ -226,6 +226,11 @@ def wallet_router(wallet: Wallet) -> APIRouter:
             for c in wallet.customers.values()
         ]
 
+    @router.get("/customers/{customer_id}")
+    async def holdings(customer_id: str) -> CustomerData:
+        """What the wallet holds for this customer: identity data and the signed profile."""
+        return wallet.customer(customer_id)
+
     @router.post("/customers/{customer_id}/mandates", status_code=201)
     async def issue(customer_id: str, body: MandateRequest) -> IssuedMandate:
         return wallet.issue(customer_id, body)
