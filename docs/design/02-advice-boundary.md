@@ -52,15 +52,56 @@ What would overturn this: a licensed digital advice service on the provider side
 business goal (then C moves into the agent channel with the full Geeignetheit duties), or
 supervisors clarify that agent-originated orders need a different treatment.
 
-## A caveat on "the agent decides"
+## Legal exposure of the customer agent (out of scope)
 
-An agent that selects a product from the user's context is probably giving advice. An agent that
-decides with discretion and executes is close to portfolio management. Both are licensable
-activities of the **agent's provider**, not of the Fondsgesellschaft. For our design this means:
+This section is interpretation, not established supervisory practice. No statement of BaFin or
+ESMA on AI agents acting for retail customers was found. The customer agent is not the focus of
+concept and demo; the topic is named here and then left aside.
 
-- We cannot assume that general-purpose assistants will be allowed to decide. The conservative
-  level (customer confirms) must always work.
-- We must not make the Fondsgesellschaft the adviser by accident.
+### What the agent does, and how it is likely classified
+
+| Behaviour of the agent | Likely classification | Licence |
+| --- | --- | --- |
+| Executes an instruction that names the product | Tool of the customer | None |
+| Compares products by criteria the customer names | Information | None |
+| Selects a product based on the customer's situation | Anlageberatung | Required |
+| Forwards the customer's order to the provider as a service | Anlagevermittlung | Required |
+| Concludes transactions as the customer's representative | Abschlussvermittlung | Required |
+| Decides with own discretion and executes | Finanzportfolioverwaltung | Required |
+
+Whether a human or a program acts is irrelevant for the classification. The exemption for
+intermediaries that only advise on and broker fund units is narrower than what an executing
+agent does.
+
+### Consequences
+
+For the **provider of the agent**:
+
+- Licensable activities without a licence can be prohibited by the supervisor and are a criminal
+  offence (to verify).
+- Likely reactions: general-purpose assistants stay with information and explicit instructions;
+  licensed firms (banks, robo-advisors) offer advising agents; or agent vendors obtain licences.
+
+For the **Fondsgesellschaft**:
+
+- It does not become the adviser through an agent's recommendation. An incoming order is a
+  customer order in non-advised business.
+- It should not pay unlicensed agent providers for orders or enter formal distribution
+  partnerships with them, see [09](09-business-model.md). Involvement in unlicensed business of
+  others carries a supervisory risk of its own (to verify).
+- It cannot assume that agents will be allowed to decide. The conservative level, in which the
+  customer confirms, must always work.
+
+For the **customer**:
+
+- A recommendation from a general-purpose assistant comes without the protection of regulated
+  advice: no suitability assessment, no liability for bad advice. ESMA has warned investors about
+  exactly this.
+
+### In the prototype
+
+The demo agent executes explicit instructions ("open the depot at Blau Invest and buy product
+X"). It does not select products for the customer.
 
 ## Guardrails against accidental advice on the provider side
 
@@ -86,3 +127,6 @@ activities of the **agent's provider**, not of the Fondsgesellschaft. For our de
 - BaFin and Bundesbank, Merkblatt Anlageberatung: https://bundesbank.de/resource/blob/598312/f39e5ee8c04f323690cc8ca1b5fdfa26/mL/informationsblatt-zum-tatbestand-der-anlageberatung-data.pdf
 - BaFin on automated advice and trading systems: https://www.bafin.de/DE/unternehmen-maerkte/erlaubnis-registrierung/fintech/beratungs-handelssysteme/beratungs-handelssysteme_node
 - ESMA statement on AI in investment services (2024): https://www.esma.europa.eu/sites/default/files/2024-05/ESMA35-335435667-5924__Public_Statement_on_AI_and_investment_services.pdf
+- ESMA warning to investors on the use of AI (2025): https://www.esma.europa.eu/sites/default/files/2025-03/ESMA_Warning_on_the_use_of_AI_-_EN.pdf
+- BaFin Merkblatt Anlagevermittlung: https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_091204_tatbestand_anlagevermittlung.html
+- § 3 WpIG (exemptions): https://www.gesetze-im-internet.de/wpig/__3.html
