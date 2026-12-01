@@ -58,7 +58,7 @@ async def main(customer: str, wanted: str | None) -> None:
     comparison = await agent.compare()
     show(comparison)
     savings_plan = next(b for b in comparison.blocks if isinstance(b, SimulationBlock))
-    proposed = savings_plan.best_provider()
+    proposed = savings_plan.best().provider
     names = [offer.name for offer in agent.offers]
     chosen = next((n for n in names if wanted and wanted.lower() in n.lower()), proposed)
     say("Kunde", f"Eröffne ein Depot bei {chosen}.")

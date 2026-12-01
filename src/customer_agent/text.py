@@ -52,14 +52,14 @@ def _portraits(block: PortraitBlock) -> str:
 
 
 def _product(cell: ProductCell) -> str:
-    volume = (
-        f", Fondsvolumen {cell.fund_volume_million_eur:,.0f} Mio. €".replace(",", ".")
-        if cell.fund_volume_million_eur
-        else ""
-    )
+    volume = ""
+    if cell.fund_volume_million_eur:
+        millions = f"{cell.fund_volume_million_eur:,.0f}".replace(",", ".")
+        volume = f", Fondsvolumen {millions} Mio. €"
+    only_here = ", nur bei diesem Anbieter" if cell.exclusive else ""
     return (
         f"{cell.name} (laufend {percent(cell.ter)}, Kauf {percent(cell.buy_cost)}, "
-        f"Verkauf {percent(cell.sell_cost)}{volume})"
+        f"Verkauf {percent(cell.sell_cost)}{volume}{only_here})"
     )
 
 
@@ -70,33 +70,28 @@ def _comparison(block: ComparisonBlock) -> str:
     ]
     lines = []
     for row in block.rows:
-        lines.append(f"{row.label}{f' ({row.hint})' if row.hint else ''}:")
+        lines.append(f"{row.label}:")
         for provider, cells in zip(block.providers, row.cells, strict=True):
             offered = "; ".join(_product(cell) for cell in cells) or "nicht im Angebot"
             lines.append(f"  {provider.name}: {offered}")
     lines += [f"Nicht berücksichtigt: {entry.name} ({entry.reason})" for entry in block.left_out]
     header = ["", *(p.name for p in block.providers)]
-    return "\nVergleich der Depots\n" + table(header, rows) + "\n\n" + "\n".join(lines) + "\n"
+    return f"\n{block.title}\n" + table(header, rows) + "\n\n" + "\n".join(lines) + "\n"
 
 
 def _simulation(block: SimulationBlock) -> str:
-    def figures(*path: str) -> list[str]:
-        cells = []
-        for entry in block.entries:
-            value = entry.simulation
-            for key in path:
-                value = value[key] if value else None
-            cells.append(euro(value) if value is not None else "")
-        return cells
-
+    """One row per line of the chart: a product in a depot and what became of the payments."""
+    header = ["", "Einzahlungen", "Endwert", "Kaufkosten", "Depotgebühren", "Ergebnis nach Kosten"]
     rows = [
-        ["Produkt", *(entry.product or "nicht im Angebot" for entry in block.entries)],
-        ["Einzahlungen", *figures("summary", "contributions")],
-        ["Endwert", *figures("summary", "end_value")],
-        ["Kaufkosten", *figures("costs", "purchase")],
-        ["Depotgebühren", *figures("costs", "depot")],
-        ["Ergebnis nach Kosten", *figures("summary", "result")],
+        [
+            entry.label,
+            euro(entry.simulation["summary"]["contributions"]),
+            euro(entry.simulation["summary"]["end_value"]),
+            euro(entry.simulation["costs"]["purchase"]),
+            euro(entry.simulation["costs"]["depot"]),
+            euro(entry.simulation["summary"]["result"]),
+        ]
+        for entry in block.entries
     ]
-    header = ["", *(entry.provider for entry in block.entries)]
     notices = "\n".join(f"[Hinweis ] {notice}" for notice in block.notices)
     return f"\n{block.title} (historisch)\n{table(header, rows)}\n\n{notices}\n"

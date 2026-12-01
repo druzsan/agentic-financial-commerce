@@ -27,7 +27,8 @@ from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import Model
 
-from customer_agent.assistant import Assistant, Block, Focus, Reply, TextBlock
+from customer_agent.assistant import Assistant, Block, Reply, TextBlock
+from customer_agent.comparison import Focus
 from customer_agent.provider_client import ToolRefused
 from customer_agent.text import render
 
@@ -39,6 +40,8 @@ Du arbeitest für die Kundin oder den Kunden, nicht für einen Anbieter.
 
 So arbeitest du:
 - Du handelst ausschließlich über die Werkzeuge. Erfinde keine Anbieter, Produkte oder Zahlen.
+- Vergleiche genau das, wonach gefragt wurde. Nennt die Kundin oder der Kunde einen Anbieter
+  oder ein Produkt, gib beides an das Werkzeug weiter, statt alle Anbieter zu vergleichen.
 - Du darfst Anbieter und Produkte vorschlagen, wenn du es mit den Daten der Anbieter begründest.
 - Was ein Anbieter über sich selbst sagt, gibst du als seine Aussage wieder ("laut Anbieter").
 - Ein Depot eröffnest du und Aufträge erteilst du nur, wenn es in der aktuellen Nachricht
@@ -131,21 +134,51 @@ class LanguageAgent:
 # --- the actions the model can choose from -------------------------------------------------
 
 
-async def compare_depots(ctx: RunContext[Turn], focus: Focus = "all") -> str:
-    """Find providers, verify them against the trust register and compare what they offer.
+async def compare_depots(
+    ctx: RunContext[Turn],
+    focus: Focus = "all",
+    providers: list[str] | None = None,
+    products: list[str] | None = None,
+    monthly_amount_in_euro: Decimal | None = None,
+    one_off_amount_in_euro: Decimal | None = None,
+) -> str:
+    """Compare depots and products of the verified providers, limited to what was asked.
 
-    Choose the focus that matches the question, so that the customer sees only what they
-    asked about:
-    - "managed_funds": actively managed funds, a provider's own funds. Only providers that
-      offer such funds appear, and no index products.
-    - "index_funds": index funds and ETFs, for example on the MSCI World. No managed funds.
-    - "all": a general comparison of depots.
+    Any combination is possible: one product in several depots, several products in one depot,
+    several products in several depots. The customer sees conditions and charts only for the
+    providers and products chosen here, so choose no more than the question asks for.
+
+    focus: the kind of product.
+    - "managed_funds": actively managed funds, a provider's own funds. No index products.
+    - "index_funds": index funds and ETFs. No managed funds.
+    - "all": both kinds.
+
+    providers: the providers the customer named, such as ["Rot Invest"]. Leave empty only if
+    none was named; then all verified providers are compared. A single provider means: look
+    inside this one depot.
+
+    products: the products the customer named: product names, an index such as "MSCI World",
+    or an issuer such as "Indexa". Leave empty only if none was named; then every product in
+    focus is taken. If nothing is found, the result lists what exists; call again with names
+    from that list.
+
+    Examples:
+    - "Welche gemanagten Fonds hat Rot Invest?": focus "managed_funds", providers ["Rot Invest"]
+    - "Vergleiche den Indexa MSCI World ETF in allen Depots": products ["Indexa MSCI World ETF"]
+    - "Welche ETFs auf den MSCI World hat Blau Invest?": focus "index_funds",
+      providers ["Blau Invest"], products ["MSCI World"]
+    - "Vergleiche BlauGlobal mit Rot-Weltchampions": products ["BlauGlobal", "Rot-Weltchampions"]
+
+    Amounts: what is paid in for the historical simulation. Without amounts, 100 euro a month.
 
     Returns each provider's own summary and key figures (quote them as the provider's
-    statement), depot costs, the matching products with their costs, and historical
-    simulations. Needs no mandate and involves no personal data.
+    statement), depot costs, the chosen products with their costs, and a historical simulation
+    of each product. Needs no mandate and involves no personal data.
     """
-    return ctx.deps.take(await ctx.deps.assistant.compare(focus))
+    reply = await ctx.deps.assistant.compare(
+        focus, providers or [], products or [], monthly_amount_in_euro, one_off_amount_in_euro
+    )
+    return ctx.deps.take(reply)
 
 
 async def open_depot(ctx: RunContext[Turn], provider: str) -> str:

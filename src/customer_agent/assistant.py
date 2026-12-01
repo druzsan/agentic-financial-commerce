@@ -18,12 +18,20 @@ from pydantic import BaseModel, Field
 
 from artefacts.keys import public_key_to_text
 from customer_agent import comparison
-from customer_agent.comparison import Offer
+from customer_agent.comparison import MAIN_INDEX, Choice, Focus, Line, Offer, euro
 from customer_agent.provider_client import MandateAuth, ToolRefused, call, connect
 from customer_agent.trust import NotTrusted, listings, verify
 
-INDEX = "MSCI World"
 YEARS = 10
+MONTHLY = Decimal(100)
+"""The savings rate simulated where the customer names no amount."""
+
+# Colours for lines that stand for products. Providers have their own colours; these are used
+# when a provider's colour cannot tell the lines apart. The order keeps neighbours distinguishable
+# for colour-blind readers; it is fixed and never continued beyond its end.
+PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+assert len(PALETTE) == comparison.MAX_LINES
+STYLES: tuple[Literal["solid", "dashed", "dotted"], ...] = ("solid", "dashed", "dotted")
 
 # --- blocks: the structured content of a reply ---------------------------------------------
 
@@ -70,6 +78,8 @@ class ProductCell(BaseModel):
     buy_cost: Decimal
     sell_cost: Decimal
     fund_volume_million_eur: Decimal | None = None
+    exclusive: bool = False
+    """No other verified provider offers this product."""
 
 
 class ProviderColumn(BaseModel):
@@ -81,7 +91,7 @@ class ProviderColumn(BaseModel):
 
 class ComparisonRow(BaseModel):
     label: str
-    hint: str
+    """What the products of this row have in common: the index they track, or their class."""
     cells: list[list[ProductCell]]
     """The products of each provider for this row, in the order of the columns."""
 
@@ -93,22 +103,28 @@ class LeftOut(BaseModel):
 
 class ComparisonBlock(BaseModel):
     type: Literal["comparison"] = "comparison"
+    title: str
     providers: list[ProviderColumn]
     rows: list[ComparisonRow]
     left_out: list[LeftOut]
-    """Verified providers that do not offer what was asked for."""
+    """Providers that were asked about but do not offer what was asked for."""
 
 
 class SimulationEntry(BaseModel):
+    """One line of a chart: one product in one depot."""
+
     provider: str
+    product: str
+    label: str
+    """What tells this line from the others: the provider, the product, or both."""
     colour: str
-    product: str | None
-    simulation: dict[str, Any] | None
-    """Series, costs and summary as signed by the provider; None if it has no such product."""
+    style: Literal["solid", "dashed", "dotted"] = "solid"
+    simulation: dict[str, Any]
+    """Series, costs and summary as signed by the provider."""
 
     @property
-    def result(self) -> Decimal | None:
-        return Decimal(self.simulation["summary"]["result"]) if self.simulation else None
+    def result(self) -> Decimal:
+        return Decimal(self.simulation["summary"]["result"])
 
 
 class SimulationBlock(BaseModel):
@@ -117,10 +133,12 @@ class SimulationBlock(BaseModel):
     entries: list[SimulationEntry]
     notices: list[str]
 
-    def best_provider(self) -> str:
-        """The provider with the highest result after costs."""
-        results = [(entry.result, entry.provider) for entry in self.entries if entry.result]
-        return max(results)[1]
+    def best(self) -> SimulationEntry:
+        """The line with the highest result after costs."""
+        return max(self.entries, key=lambda entry: entry.result)
+
+    def same_product(self) -> bool:
+        return len({entry.product for entry in self.entries}) == 1
 
 
 class CaseBlock(BaseModel):
@@ -164,10 +182,8 @@ class Reply(BaseModel):
 # --- understanding a request ---------------------------------------------------------------
 
 
-type Focus = Literal["all", "index_funds", "managed_funds"]
-"""What a comparison is about. It decides which providers and products appear at all."""
-
 CLASS_NAMES = {
+    "index_fund": "Indexfonds",
     "managed_equity_fund": "Gemanagte Aktienfonds",
     "mixed_fund": "Mischfonds",
     "real_estate_fund": "Immobilienfonds",
@@ -231,7 +247,10 @@ class Assistant:
     async def _dispatch(self, text: str) -> Reply:
         intent = interpret(text)
         if intent.kind == "compare":
-            return await self.compare(intent.focus)
+            found = await self._known_providers()
+            providers, products = comparison.mentioned(text, self.offers)
+            reply = await self.compare(intent.focus, providers, products)
+            return Reply(blocks=[*found, *reply.blocks], suggestions=reply.suggestions)
         if intent.kind == "open":
             return await self.open_depot(text)
         if intent.kind in ("buy", "sell"):
@@ -280,58 +299,54 @@ class Assistant:
             )
         return VerificationBlock(items=items)
 
-    async def compare(self, focus: Focus = "all") -> Reply:
-        """Compare what the verified providers offer, limited to what was asked for.
+    async def _known_providers(self) -> list[Block]:
+        """Look the providers up once per conversation and show how the verification went."""
+        return [] if self.offers else [await self.find_providers()]
 
-        A question about managed funds leaves out providers without such funds and shows no
-        index products; a question about index funds does the opposite.
+    async def compare(
+        self,
+        focus: Focus = "all",
+        providers: Sequence[str] = (),
+        products: Sequence[str] = (),
+        monthly: Decimal | None = None,
+        one_off: Decimal | None = None,
+    ) -> Reply:
+        """Compare products and depots, limited to what was asked for.
+
+        Without providers all verified ones are compared; without products every product in
+        focus. Conditions and portraits are shown only for the providers that take part.
         """
-        blocks: list[Block] = []
-        if not self.offers:
-            blocks.append(await self.find_providers())
-
-        offers = [offer for offer in self.offers if _offers_what_is_asked(offer, focus)]
-        missing = "keine Indexfonds" if focus == "index_funds" else "keine gemanagten Fonds"
-        left_out = [
-            LeftOut(name=offer.name, reason=f"{missing} im Angebot")
-            for offer in self.offers
-            if offer not in offers
+        blocks = await self._known_providers()
+        everyone = ", ".join(offer.name for offer in self.offers)
+        unknown = [
+            term for term in [*providers, *products] if not comparison.known(self.offers, term)
         ]
+        if unknown:
+            return _answer(
+                blocks,
+                f"Unter den geprüften Anbietern und ihren Produkten finde ich nicht: "
+                f"{', '.join(unknown)}. Geprüft sind {everyone}. {_catalogue(self.offers)}",
+            )
+        # A product given where a provider was expected is still what the customer asked about.
+        asked = comparison.named(self.offers, providers)
+        if providers and not asked:
+            asked, products = self.offers, [*providers, *products]
+        found = [(offer, comparison.matching(offer, focus, products)) for offer in asked]
+        choice: Choice = [(offer, chosen) for offer, chosen in found if chosen]
+        if not choice:
+            return _answer(blocks, "Dazu finde ich kein Produkt. " + _catalogue(asked))
+        offers = [offer for offer, _ in choice]
 
         new = [offer for offer in offers if offer.name not in self.introduced]
         if new:
             blocks.append(PortraitBlock(providers=[_portrait(offer) for offer in new]))
             self.introduced.update(offer.name for offer in new)
 
-        rows: list[ComparisonRow] = []
-        if focus != "managed_funds":
-            rows += [
-                ComparisonRow(
-                    label=tracked_index,
-                    hint="günstigstes Produkt",
-                    cells=[_cells([offer.cheapest(tracked_index)]) for offer in offers],
-                )
-                for tracked_index in comparison.indices(offers)
-            ]
-        if focus == "managed_funds":
-            rows += [
-                ComparisonRow(
-                    label=name, hint="", cells=[_cells(offer.of_class(code)) for offer in offers]
-                )
-                for code, name in CLASS_NAMES.items()
-                if any(offer.of_class(code) for offer in offers)
-            ]
-        if focus == "all":
-            unique = comparison.unique_products(offers)
-            rows.append(
-                ComparisonRow(
-                    label="Nur hier erhältlich",
-                    hint="",
-                    cells=[_cells(unique[offer.name]) for offer in offers],
-                )
-            )
         blocks.append(
             ComparisonBlock(
+                title="Vergleich der Depots"
+                if len(offers) > 1
+                else f"Konditionen bei {offers[0].name}",
                 providers=[
                     ProviderColumn(
                         name=offer.name,
@@ -341,73 +356,83 @@ class Assistant:
                     )
                     for offer in offers
                 ],
-                rows=rows,
-                left_out=left_out,
+                rows=_rows(choice, comparison.exclusive(self.offers)),
+                left_out=[
+                    LeftOut(name=offer.name, reason=_missing(focus, products))
+                    for offer, chosen in found
+                    if not chosen
+                ],
             )
         )
 
-        findings: list[str] = []
-        if focus != "managed_funds":
-            # The same product everywhere: the difference in the result is the difference in costs.
-            shared = comparison.common_product(offers, INDEX)
-            same_product = [offer.by_isin(shared["isin"]) if shared else None for offer in offers]
-            savings_plan = await self._simulate(
-                f"Sparplan 100 € monatlich, {YEARS} Jahre, gleiches Produkt bei allen Anbietern",
-                offers,
-                same_product,
-                {"monthly": "100"},
-            )
-            blocks.append(savings_plan)
+        # Everything that was asked for, if it fits into one chart; otherwise one line per provider.
+        everything = comparison.lines(choice)
+        fits = len(everything) <= comparison.MAX_LINES
+        charts = [everything] if fits else comparison.representatives(choice)
+        if monthly is None and one_off is None:
+            monthly = MONTHLY
+        simulations = [await self._simulate(chart, monthly, one_off) for chart in charts]
+        blocks += simulations
+
+        findings = []
+        if not fits:
             findings.append(
-                f"Für den Sparplan hat {savings_plan.best_provider()} die geringsten Kosten."
+                "Die Tabelle zeigt alle Produkte; für die Diagramme habe ich je Anbieter eines "
+                "gewählt."
             )
-        if focus != "index_funds":
-            # Managed funds exist only at their own provider: here the products differ as well.
-            funds = [next(iter(offer.of_class("managed_equity_fund")), None) for offer in offers]
-            blocks.append(
-                await self._simulate(
-                    f"Einmalanlage 5.000 € in einen gemanagten Aktienfonds, {YEARS} Jahre",
-                    offers,
-                    funds,
-                    {"one_off": "5000"},
+        for simulation in simulations:
+            if len(simulation.entries) > 1 and simulation.same_product():
+                findings.append(
+                    f"Beim gleichen Produkt unterscheiden sich nur die Kosten der Anbieter: "
+                    f"{simulation.best().provider} ist am günstigsten."
                 )
-            )
-            with_funds = [offer.name for offer in offers if offer.managed_funds]
+        if any(not simulation.same_product() for simulation in simulations):
             findings.append(
-                f"Gemanagte Fonds gibt es bei {' und '.join(with_funds)}. Die Fonds sind "
-                "verschieden: Ihre Kosten stehen fest, die frühere Wertentwicklung ist keine "
-                "Prognose."
+                "Verschiedene Produkte lassen sich nur bei den Kosten sicher vergleichen: Die "
+                "Kosten stehen fest, die frühere Wertentwicklung ist keine Prognose."
             )
-        findings.append("Bei welchem Anbieter soll ich ein Depot eröffnen?")
+        findings.append(
+            "Bei welchem Anbieter soll ich ein Depot eröffnen?"
+            if len(offers) > 1
+            else f"Soll ich bei {offers[0].name} ein Depot eröffnen?"
+        )
         blocks.append(TextBlock(text=" ".join(findings)))
         return Reply(
             blocks=blocks,
-            suggestions=[f"Eröffne ein Depot bei {offer.name}" for offer in offers],
+            suggestions=[
+                *(f"Eröffne ein Depot bei {offer.name}" for offer in offers),
+                *([] if fits else _closer_looks(choice)),
+            ],
         )
 
     async def _simulate(
-        self,
-        title: str,
-        offers: list[Offer],
-        products: list[dict[str, Any] | None],
-        amount: dict[str, str],
+        self, chart: list[Line], monthly: Decimal | None, one_off: Decimal | None
     ) -> SimulationBlock:
+        """Ask each provider what the same payments into its product would have become."""
+        amounts = {
+            name: str(amount)
+            for name, amount in (("monthly", monthly), ("one_off", one_off))
+            if amount
+        }
         entries, notices = [], []
-        for offer, product in zip(offers, products, strict=True):
-            report = None
-            if product:
-                positions = [{"isin": product["isin"], **amount}]
-                report = await comparison.simulate(offer, positions, YEARS)
-                notices = report["notices"]
+        for line, (label, colour, style) in zip(chart, _keys(chart), strict=True):
+            report = await comparison.simulate(
+                line.offer, [{"isin": line.product["isin"], **amounts}], YEARS
+            )
+            notices = report["notices"]
             entries.append(
                 SimulationEntry(
-                    provider=offer.name,
-                    colour=offer.provider.profile.colour,
-                    product=product["name"] if product else None,
-                    simulation=report["simulation"] if report else None,
+                    provider=line.offer.name,
+                    product=line.product["name"],
+                    label=label,
+                    colour=colour,
+                    style=style,
+                    simulation=report["simulation"],
                 )
             )
-        return SimulationBlock(title=title, entries=entries, notices=notices)
+        return SimulationBlock(
+            title=f"{_plan(monthly, one_off)}: {_subject(chart)}", entries=entries, notices=notices
+        )
 
     # --- scenarios 2 to 4: act under the customer's mandate ---
 
@@ -439,7 +464,7 @@ class Assistant:
         if await self._mandate() is None:
             return self._ask_for_mandate(request)
         named = [p for p in self.chosen.products if p["name"].lower() in request.lower()]
-        product = named[0] if named else self.chosen.cheapest(INDEX)
+        product = named[0] if named else self.chosen.cheapest(MAIN_INDEX)
         assert product is not None
 
         async with self._transactions() as provider:
@@ -544,7 +569,7 @@ class Assistant:
     def _order_ideas(self) -> list[str]:
         """Orders the customer might ask for next: inside the mandate, above it, outside it."""
         assert self.chosen is not None
-        product = self.chosen.cheapest(INDEX)
+        product = self.chosen.cheapest(MAIN_INDEX)
         assert product is not None
         return [
             f"Kaufe für 200 € den {product['name']}",
@@ -565,16 +590,123 @@ class Assistant:
         )
 
 
-def _offers_what_is_asked(offer: Offer, focus: Focus) -> bool:
-    if focus == "index_funds":
-        return bool(offer.index_products)
-    if focus == "managed_funds":
-        return bool(offer.managed_funds)
-    return True
+def _answer(blocks: list[Block], text: str) -> Reply:
+    return Reply(blocks=[*blocks, TextBlock(text=text)])
 
 
-def _cells(products: Sequence[dict[str, Any] | None]) -> list[ProductCell]:
-    return [ProductCell.model_validate(product) for product in products if product]
+def _catalogue(offers: list[Offer]) -> str:
+    """What the providers have, so that the next question can name a product that exists."""
+    return " ".join(
+        f"{offer.name} führt: {', '.join(product['name'] for product in offer.products)}."
+        for offer in offers
+    )
+
+
+def _missing(focus: Focus, products: Sequence[str]) -> str:
+    if products:
+        return "kein passendes Produkt im Angebot"
+    return (
+        "keine Indexfonds im Angebot"
+        if focus == "index_funds"
+        else "keine gemanagten Fonds im Angebot"
+    )
+
+
+def _group(product: comparison.Product) -> str:
+    """Index funds are comparable if they track the same index; other funds within their class."""
+    product_class: str = product["product_class"]
+    return str(product.get("tracked_index") or CLASS_NAMES.get(product_class, product_class))
+
+
+def _rows(choice: Choice, exclusive: set[str]) -> list[ComparisonRow]:
+    """The chosen products of each provider, with comparable products in the same row."""
+    groups = list(dict.fromkeys(_group(product) for _, products in choice for product in products))
+    order = [*CLASS_NAMES.values()]
+    groups.sort(key=lambda group: (group in order, order.index(group) if group in order else group))
+    return [
+        ComparisonRow(
+            label=group,
+            cells=[
+                [
+                    ProductCell.model_validate(
+                        product | {"exclusive": product["isin"] in exclusive}
+                    )
+                    for product in products
+                    if _group(product) == group
+                ]
+                for _, products in choice
+            ],
+        )
+        for group in groups
+    ]
+
+
+def _keys(chart: list[Line]) -> list[tuple[str, str, Literal["solid", "dashed", "dotted"]]]:
+    """Label, colour and line style of each line: colour shows what differs between the lines.
+
+    If every provider has one line, the lines are told apart by the providers' own colours. If
+    a provider has several, each product gets a colour of its own; the same product in another
+    depot keeps its colour, and the line style tells the depots apart.
+    """
+    providers = list(dict.fromkeys(line.offer.name for line in chart))
+    products = list(dict.fromkeys(line.product["isin"] for line in chart))
+    keys = []
+    for line in chart:
+        if len(providers) == 1:
+            label = line.product["name"]
+        elif len(products) == 1:
+            label = line.offer.name
+        else:
+            label = f"{line.product['name']} · {line.offer.name}"
+        if len(chart) == len(providers):
+            keys.append((label, line.offer.provider.profile.colour, STYLES[0]))
+        else:
+            colour = PALETTE[products.index(line.product["isin"])]
+            keys.append((label, colour, STYLES[providers.index(line.offer.name) % len(STYLES)]))
+    return keys
+
+
+def _plan(monthly: Decimal | None, one_off: Decimal | None) -> str:
+    parts = [
+        *([f"Einmalanlage {_amount(one_off)}"] if one_off else []),
+        *([f"Sparplan {_amount(monthly)} monatlich"] if monthly else []),
+    ]
+    return f"{' und '.join(parts)}, {YEARS} Jahre"
+
+
+def _amount(amount: Decimal) -> str:
+    """An amount without cents where it has none: 5.000 €."""
+    return euro(amount).replace(",00", "")
+
+
+def _subject(chart: list[Line]) -> str:
+    providers = {line.offer.name for line in chart}
+    products = {line.product["name"] for line in chart}
+    if len(providers) == 1:
+        (provider,) = providers
+        return (
+            f"{next(iter(products))} bei {provider}"
+            if len(chart) == 1
+            else f"Produkte bei {provider}"
+        )
+    if len(products) == 1:
+        return f"{next(iter(products))} in jedem Depot"
+    return "Produkte im Vergleich"
+
+
+def _closer_looks(choice: Choice) -> list[str]:
+    """Narrower questions after a broad one: inside one depot, and one index across depots."""
+    ideas = []
+    with_funds = [
+        o for o, products in choice if any(p["product_class"] != "index_fund" for p in products)
+    ]
+    if with_funds:
+        ideas.append(f"Vergleiche alle gemanagten Fonds von {with_funds[-1].name}")
+    if any(
+        product.get("tracked_index") == MAIN_INDEX for _, products in choice for product in products
+    ):
+        ideas.append(f"Vergleiche die ETFs auf den {MAIN_INDEX} bei {choice[0][0].name}")
+    return ideas
 
 
 def _portrait(offer: Offer) -> Portrait:
