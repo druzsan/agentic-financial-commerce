@@ -47,7 +47,7 @@ or a regulator or the EUDI ecosystem prescribes a specific interface for agent t
 | Discover | Provider profile with proofs of identity | no |
 | Discover | Depot models, fees, conditions | no |
 | Discover | Products, documents (Basisinformationsblatt, Verkaufsprospekt), cost data | no |
-| Discover | Performance time series, what-if simulation | no |
+| Discover | Performance time series, portfolio simulation | no |
 | Onboard | Start case, report status, list next required steps | yes |
 | Onboard | Submit prefilled data | yes |
 | Onboard | Request customer step-up (identification, declarations, signature) | handle only |
@@ -66,11 +66,39 @@ attributable data in the agent's answer.
   hallucinated product claims, no accidental advice, no prompt-injection surface.
 - **Signed and versioned.** Each content item carries source, validity date and the mandatory
   risk notices as structured fields, so an agent can quote them and a customer can verify them.
-- **Useful tools, not only text:** performance over time and a what-if simulation of a savings
-  plan make the provider the preferred data source of the agent.
+- **Useful tools, not only text:** performance over time and a portfolio simulation make the
+  provider the preferred data source of the agent.
 - **Regulatory frame:** this content is marketing communication. Performance figures and
   simulations follow fixed presentation rules (periods, cost effect, warnings). The exact rule
   set is to be confirmed with compliance; the data model reserves fields for it.
+
+## Portfolio simulation
+
+An agent describes a simple virtual portfolio and asks each provider what it would have been
+worth there. Comparing the answers shows the real difference between providers: the same
+positions, different costs.
+
+| Aspect | Design |
+| --- | --- |
+| Input | List of positions (product, one-off amount or monthly rate), period |
+| Output | Value over time, contributions, costs split by type (depot fee, front load, order fees, product costs), mandatory notices |
+| Scope | Only products the provider offers; unknown positions are reported, not replaced |
+| Method | Historical: actual past prices, all costs of this provider applied. No forecasts |
+| State | None. The portfolio is the input of one call; nothing is stored, no personal data |
+
+Why this shape:
+
+| Concern | Answer |
+| --- | --- |
+| **Comparability.** Every provider computes for itself | Same input and output schema, method and assumptions stated in the response. An agent can also fetch raw prices and fee tables and recompute |
+| **Trust.** A provider could flatter its figures | Responses are signed and reproducible from the published raw data |
+| **Advice boundary.** | The agent names the positions. The tool never proposes or optimises a portfolio, see [02](02-advice-boundary.md) |
+| **Regulation.** | Past performance with costs and warning is permitted marketing content; simulated future performance has stricter rules and is left out |
+| **Load.** | A pure function with bounded input (number of positions, period, monthly steps) over cached price series; results cacheable by input hash |
+
+A common schema across providers does not exist today. Either an industry body defines it, or
+agents normalise the answers themselves. The prototype uses one schema for both fictional
+providers and names this as an assumption.
 
 ## Agent identification
 
@@ -95,7 +123,7 @@ The load comes from agent behaviour:
 | Simulations are computed, not read | CPU per request | Bounded parameters, results cached by parameter hash, precomputed time series |
 | Polling for case status | Useless requests on the transactional surface | Status with retry hints, later notifications |
 
-A historical what-if simulation is small arithmetic over a cached price series, so it is cheap
+A historical portfolio simulation is small arithmetic over cached price series, so it is cheap
 when parameters are bounded. Stochastic forecasts would be heavier and are not planned.
 
 The transactional surface is bounded by the number of real customers and is not a scaling
@@ -104,7 +132,7 @@ problem; there, consistency matters more than throughput.
 ## Prototype
 
 - MCP adapter over Streamable HTTP on top of the core.
-- Public tools: provider profile, depot models, products, performance, savings plan simulation.
+- Public tools: provider profile, depot models and fees, products, performance, portfolio simulation.
 - Transactional tools: case and order operations.
 - No rate limiting or CDN; the split into public and transactional surface is visible in the code.
 
