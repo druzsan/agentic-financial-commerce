@@ -15,7 +15,15 @@ interface Props {
 export function AgentView({ customer, chat, onChat }: Props) {
   const [draft, setDraft] = useState('')
   const [working, setWorking] = useState(false)
+  const [languageModel, setLanguageModel] = useState<string | null | undefined>(undefined)
   const end = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    agent.info().then(
+      (info) => setLanguageModel(info.language_model),
+      () => setLanguageModel(undefined),
+    )
+  }, [])
 
   useEffect(() => {
     // Braces matter: scrollIntoView returns a promise in current browsers, and an effect
@@ -58,7 +66,12 @@ export function AgentView({ customer, chat, onChat }: Props) {
         {chat.length === 0 && (
           <p className="hint">
             Der Agent arbeitet für den Kunden. Er sucht Anbieter, prüft sie gegen das Register und
-            vergleicht ihre Angebote. Handeln darf er erst mit einem Mandat aus der Wallet.
+            vergleicht ihre Angebote. Handeln darf er erst mit einem Mandat aus der Wallet.{' '}
+            {languageModel
+              ? `Er versteht freie Sprache (Sprachmodell ${languageModel}).`
+              : languageModel === null
+                ? 'Ohne Sprachmodell versteht er die vorgeschlagenen Sätze.'
+                : ''}
           </p>
         )}
         {chat.map((entry, index) =>

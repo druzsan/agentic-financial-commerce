@@ -40,7 +40,7 @@ export function WalletView({ customer, onNewCustomer }: Props) {
     event.preventDefault()
     void act(async () =>
       wallet.issue(customer, {
-        agent_key: (await agent.key()).public_key,
+        agent_key: (await agent.info()).public_key,
         operations,
         product_classes: classes,
         max_per_order: perOrder,

@@ -28,7 +28,8 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
 }
 
 export const agent = {
-  key: () => request<{ public_key: string }>(`${AGENT_URL}/agent/key`),
+  info: () =>
+    request<{ public_key: string; language_model: string | null }>(`${AGENT_URL}/agent`),
   say: (customer: string, text: string) =>
     request<Reply>(`${AGENT_URL}/agent/customers/${customer}/messages`, 'POST', { text }),
   forget: (customer: string) => request<void>(`${AGENT_URL}/agent/customers/${customer}`, 'DELETE'),
