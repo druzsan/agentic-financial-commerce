@@ -63,18 +63,23 @@ async def _register_entry(register_url: str, provider_id: str) -> RegisterEntry 
 
 
 async def verify(listing: Listing, register_url: str) -> VerifiedProvider:
-    """Check the endpoint of a listing against the trust register.
+    """Fetch what the listed endpoint says about itself and check it against the register."""
+    async with connect(listing.endpoint) as client:
+        served = await call(client, "get_provider_profile")
+    entry = await _register_entry(register_url, str(served["profile"]["provider_id"]))
+    return check(listing, served, entry, datetime.now(UTC))
+
+
+def check(
+    listing: Listing, served: dict[str, Any], entry: RegisterEntry | None, now: datetime
+) -> VerifiedProvider:
+    """Decide whether a served profile can be trusted.
 
     1. The company the endpoint claims to be is in the register.
     2. Its licence is active and covers depot business.
     3. The profile is signed with the key registered for that company.
     4. The endpoint, and the endpoints the profile names, are on the registered domain.
     """
-    async with connect(listing.endpoint) as client:
-        served = await call(client, "get_provider_profile")
-    claimed_id = str(served["profile"]["provider_id"])
-
-    entry = await _register_entry(register_url, claimed_id)
     if entry is None:
         raise NotTrusted("nicht im Register eingetragen")
     if entry.status is not LicenceStatus.ACTIVE:
@@ -85,7 +90,7 @@ async def verify(listing: Listing, register_url: str) -> VerifiedProvider:
     provider = VerifiedProvider(entry, ProviderProfile.model_validate(served["profile"]))
     try:
         profile = verify_provider_profile(
-            served["token"], resolve_key=provider.registered_key, now=datetime.now(UTC)
+            served["token"], resolve_key=provider.registered_key, now=now
         )
     except ArtefactError as error:
         raise NotTrusted(
