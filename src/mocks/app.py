@@ -1,0 +1,24 @@
+"""The mock service: one application that serves all stand-ins."""
+
+import os
+from pathlib import Path
+
+from fastapi import FastAPI
+
+from mocks.backends import DepotSystem, backend_router
+from mocks.register import Register, register_router
+from mocks.wallet import Wallet, wallet_router
+
+
+def create_app() -> FastAPI:
+    register = Register.from_file(Path(os.environ["MOCKS_REGISTER_FILE"]))
+    app = FastAPI(title="Mocks: wallet, trust register, screening, depot system")
+    app.include_router(register_router(register))
+    app.include_router(wallet_router(Wallet(register)))
+    app.include_router(backend_router(DepotSystem()))
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
