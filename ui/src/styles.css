@@ -471,6 +471,8 @@ label.inline {
 
 .series {
   fill: none;
+  /* Lines of the same product lie on top of each other; all of them stay visible. */
+  stroke-opacity: 0.6;
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
