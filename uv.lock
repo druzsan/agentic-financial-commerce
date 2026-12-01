@@ -35,10 +35,8 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
-data = [
-    { name = "justetf-scraping" },
-]
 dev = [
+    { name = "justetf-scraping" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -60,8 +58,8 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-data = [{ name = "justetf-scraping", git = "https://github.com/druzsan/justetf-scraping" }]
 dev = [
+    { name = "justetf-scraping", git = "https://github.com/druzsan/justetf-scraping" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-asyncio", specifier = ">=0.24" },

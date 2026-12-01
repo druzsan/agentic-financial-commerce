@@ -12,7 +12,7 @@ Open-ended real estate funds have no listed basis; their series is generated.
 The result is written to ``seed/prices/<ISIN>.csv`` and committed. This script documents how
 the files were made and is not needed to run the prototype.
 
-Run with:  uv run --group data python tools/prepare_prices.py
+Run with:  uv run python tools/prepare_prices.py
 """
 
 import hashlib
