@@ -47,7 +47,7 @@ or a regulator or the EUDI ecosystem prescribes a specific interface for agent t
 | Discover | Provider profile with proofs of identity | no |
 | Discover | Provider portrait: a summary to quote, key figures | no |
 | Discover | Depot models, fees, conditions | no |
-| Discover | Products, documents (Basisinformationsblatt, Verkaufsprospekt), cost data | no |
+| Discover | Products with description and risk indicator, documents (Basisinformationsblatt, Verkaufsprospekt), cost data | no |
 | Discover | Performance time series, portfolio simulation | no |
 | Onboard | Start case, report status, list next required steps | yes |
 | Onboard | Submit prefilled data | yes |
@@ -80,12 +80,14 @@ A provider's public content has two parts, in this order:
 | Part | Content | Written for |
 | --- | --- | --- |
 | Portrait | Two or three sentences in the provider's own words, and key figures: founding year, customers, assets, client groups, partner banks | The customer. The agent quotes it as the provider's statement |
-| Facts | Depot models and fees, products with costs and fund size, price history | The agent. It compares them across providers |
+| Facts | Depot models and fees, products with description, risk indicator, costs and fund size, price history | The agent. It compares them across providers |
 
 The portrait is what a visit to the website used to deliver: who is this company? It is signed
 like every other content, so an agent can show it under the provider's name without having
 rephrased anything. The facts stay free of marketing language, because the agent has to compare
-them.
+them. That includes the description of a product: it says what the product invests in and
+recommends nothing. Together with the risk indicator of the Basisinformationsblatt and the
+costs it is what a customer can choose by, also where no simulation exists.
 
 A comparison shows only what the customer asked about. A question about managed funds leaves
 out providers without such funds and shows no index products; a question about index funds does
@@ -117,7 +119,7 @@ The reference agent draws a consequence from that:
 
 | Situation | What the agent does |
 | --- | --- |
-| A provider offers no simulation | Shows its conditions in the table, draws no line for it and says so |
+| A provider offers no simulation | Shows its conditions and its products with their descriptions in the table, draws no line for it and says so |
 | Exactly one of several providers offers it | Proposes that provider and gives the reason; the customer decides |
 | Several or none offer it | States the facts and asks; for one product in several depots it names the cheapest among those it can check |
 

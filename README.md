@@ -138,8 +138,9 @@ A walk through all four scenarios, and a few things to try:
 7. **Backoffice:** decide the case. **Audit-Protokoll:** read what happened.
 8. **Wallet:** revoke the mandate. The next request of the agent is refused by the provider.
 9. **Kundenagent:** start a new chat and ask "Vergleiche alle gemanagten Fonds von Rot Invest".
-   The funds and their costs appear in a table without a chart, and the agent says why. The
-   earlier chat stays in the list on the left and can be continued.
+   The funds appear in a table with their descriptions, risk indicators and costs, without a
+   chart, and the agent says why. The earlier chat stays in the list on the left and can be
+   continued.
 10. **Personen:** add a person of your own. What you enter decides the path: a minor or a US
     tax resident is rejected, a politically exposed person goes to the back office, missing
     experience leads to a warning.

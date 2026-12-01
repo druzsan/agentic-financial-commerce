@@ -56,6 +56,7 @@ rule for a proposal are described in [03](03-agent-interfaces.md).
 | Cost of buying and selling | Front load, order fee per product class, savings plan fee |
 | Ongoing cost of comparable positions | TER per product, matched through the index a product tracks |
 | Unique positions | Products offered by one provider only |
+| What a product is | Description of what it invests in, risk indicator of the Basisinformationsblatt (1 to 7) |
 | Outcome over time | Portfolio simulation, see [03](03-agent-interfaces.md) |
 
 ### Product catalogue (seed data)
