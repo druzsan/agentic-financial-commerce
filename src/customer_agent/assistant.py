@@ -349,7 +349,7 @@ class Assistant:
                     "Wallet um Freigabe gebeten."
                 )
             )
-        return Reply(blocks=blocks, suggestions=["Wie ist der Status?"])
+        return Reply(blocks=blocks, suggestions=["Wie ist der Status?", *self._order_ideas()])
 
     async def status(self) -> Reply:
         """Ask the provider where case and orders stand, and continue if the way is clear."""
@@ -425,16 +425,18 @@ class Assistant:
         if self.case["status"] != "opened":
             waiting = self.case["status"] == "in_review"
             return Reply(blocks=[block], suggestions=["Wie ist der Status?"] if waiting else [])
+        return Reply(blocks=[block], suggestions=self._order_ideas())
+
+    def _order_ideas(self) -> list[str]:
+        """Orders the customer might ask for next: inside the mandate, above it, outside it."""
+        assert self.chosen is not None
         product = self.chosen.cheapest(INDEX)
         assert product is not None
-        return Reply(
-            blocks=[block],
-            suggestions=[
-                f"Kaufe für 200 € den {product['name']}",
-                f"Kaufe für 900 € den {product['name']}",
-                f"Verkaufe für 100 € den {product['name']}",
-            ],
-        )
+        return [
+            f"Kaufe für 200 € den {product['name']}",
+            f"Kaufe für 900 € den {product['name']}",
+            f"Verkaufe für 100 € den {product['name']}",
+        ]
 
     def _order_block(self, order: dict[str, Any]) -> OrderBlock:
         assert self.chosen is not None
