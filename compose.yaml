@@ -119,7 +119,7 @@ services:
     ports:
       - "8200:8000"
 
-  # The user interface. It runs in the browser and reach the services through the published ports.
+  # The user interface. It runs in the browser and reaches the services through the published ports.
   ui:
     build: ./ui
     depends_on:
