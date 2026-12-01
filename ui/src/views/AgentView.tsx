@@ -4,6 +4,9 @@ import { BlockView } from '../components/Blocks.tsx'
 import { moment } from '../format.ts'
 import type { ChatEntry, ChatSummary } from '../types.ts'
 
+/** Stands in a suggested sentence for what only the customer can decide. */
+const GAP = '…'
+
 const OPENING = ['Vergleiche Depots für einen Sparplan', 'Welche Anbieter haben gemanagte Fonds?']
 
 interface Shown {
@@ -31,6 +34,7 @@ export function AgentView({ customer, chatId, onChat }: Props) {
   const [working, setWorking] = useState(false)
   const [languageModel, setLanguageModel] = useState<string | null | undefined>(undefined)
   const end = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
 
   const loadChats = useCallback(
     () => agent.chats(customer).then(setChats, () => setChats([])),
@@ -86,6 +90,18 @@ export function AgentView({ customer, chatId, onChat }: Props) {
     } finally {
       setWorking(false)
     }
+  }
+
+  /** A complete sentence is sent; one with gaps goes into the input to be completed. */
+  const choose = (suggestion: string) => {
+    if (!suggestion.includes(GAP)) return void send(suggestion)
+    setDraft(suggestion)
+    // Once the sentence is in the input, mark its first gap so that typing fills it.
+    requestAnimationFrame(() => {
+      const gap = suggestion.indexOf(GAP)
+      input.current?.focus()
+      input.current?.setSelectionRange(gap, gap + GAP.length)
+    })
   }
 
   const submit = (event: FormEvent) => {
@@ -145,13 +161,14 @@ export function AgentView({ customer, chatId, onChat }: Props) {
         <div className="composer">
           <div className="suggestions">
             {suggestions.map((suggestion) => (
-              <button key={suggestion} className="chip" onClick={() => void send(suggestion)}>
+              <button key={suggestion} className="chip" onClick={() => choose(suggestion)}>
                 {suggestion}
               </button>
             ))}
           </div>
           <form onSubmit={submit}>
             <input
+              ref={input}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Nachricht an den Agenten"
