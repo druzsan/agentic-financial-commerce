@@ -1,10 +1,19 @@
-"""Trust before disclosure: verify a provider before the agent uses its transactional tools."""
+"""Trust before disclosure: verify a provider before the agent relies on anything it says.
 
+Where an agent finds a provider (a directory, a search result, a link) is not trustworthy. What
+counts is the trust register: the agent accepts an endpoint only if the profile it serves is
+signed with the key registered for a licensed company, and only under the registered domain.
+"""
+
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx2
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from pydantic import BaseModel
 
+from artefacts.attestation import verify_attestation
 from artefacts.keys import public_key_from_text
 from artefacts.provider_profile import (
     LicenceStatus,
@@ -19,43 +28,86 @@ REQUIRED_LICENCE = "depot_business"
 
 
 class NotTrusted(Exception):
-    """The provider failed verification. No personal data may be sent to it."""
+    """Verification failed. Nothing from this source may be used or sent to it."""
 
 
-async def registered_providers(register_url: str) -> list[RegisterEntry]:
+class Listing(BaseModel):
+    """An entry of a directory: a name someone gave and an address. Untrusted."""
+
+    name: str
+    endpoint: str
+
+
+@dataclass(frozen=True)
+class VerifiedProvider:
+    entry: RegisterEntry
+    profile: ProviderProfile
+
+    def registered_key(self, key_id: str) -> Ed25519PublicKey | None:
+        if key_id != self.entry.provider_id:
+            return None
+        return public_key_from_text(self.entry.public_key)
+
+
+async def listings(directory_url: str) -> list[Listing]:
     async with httpx2.AsyncClient() as http:
-        response = await http.get(f"{register_url}/register/providers")
+        response = await http.get(f"{directory_url}/directory")
         response.raise_for_status()
-    return [RegisterEntry.model_validate(entry) for entry in response.json()]
+    return [Listing.model_validate(entry) for entry in response.json()]
 
 
-async def verified_profile(entry: RegisterEntry) -> ProviderProfile:
-    """Fetch the provider's signed profile and check it against the register entry.
+async def _register_entry(register_url: str, provider_id: str) -> RegisterEntry | None:
+    async with httpx2.AsyncClient() as http:
+        response = await http.get(f"{register_url}/register/providers/{provider_id}")
+    return RegisterEntry.model_validate(response.json()) if response.is_success else None
 
-    Four checks: licence is active, licence covers depot business, the profile is signed with
-    the registered key, and the endpoints it names are on the registered domain.
+
+async def verify(listing: Listing, register_url: str) -> VerifiedProvider:
+    """Check the endpoint of a listing against the trust register.
+
+    1. The company the endpoint claims to be is in the register.
+    2. Its licence is active and covers depot business.
+    3. The profile is signed with the key registered for that company.
+    4. The endpoint, and the endpoints the profile names, are on the registered domain.
     """
+    async with connect(listing.endpoint) as client:
+        served = await call(client, "get_provider_profile")
+    claimed_id = str(served["profile"]["provider_id"])
+
+    entry = await _register_entry(register_url, claimed_id)
+    if entry is None:
+        raise NotTrusted("nicht im Register eingetragen")
     if entry.status is not LicenceStatus.ACTIVE:
-        raise NotTrusted(f"{entry.name}: licence status is {entry.status.value}")
+        raise NotTrusted(f"Erlaubnis ist nicht aktiv ({entry.status.value})")
     if REQUIRED_LICENCE not in entry.licence_scope:
-        raise NotTrusted(f"{entry.name}: not licensed for depot business")
+        raise NotTrusted("keine Erlaubnis für das Depotgeschäft")
 
-    async with connect(f"{entry.domain}/public/mcp") as client:
-        signed = await call(client, "get_provider_profile")
-
-    def registered_key(key_id: str) -> Ed25519PublicKey | None:
-        return public_key_from_text(entry.public_key) if key_id == entry.provider_id else None
-
+    provider = VerifiedProvider(entry, ProviderProfile.model_validate(served["profile"]))
     try:
         profile = verify_provider_profile(
-            signed["token"], resolve_key=registered_key, now=datetime.now(UTC)
+            served["token"], resolve_key=provider.registered_key, now=datetime.now(UTC)
         )
     except ArtefactError as error:
-        raise NotTrusted(f"{entry.name}: profile signature refused ({error.code.value})") from error
+        raise NotTrusted(
+            f"Signatur passt nicht zum registrierten Schlüssel von {entry.name}"
+        ) from error
 
-    endpoints = (profile.public_endpoint, profile.transaction_endpoint)
-    if profile.provider_id != entry.provider_id or not all(
-        endpoint.startswith(entry.domain) for endpoint in endpoints
-    ):
-        raise NotTrusted(f"{entry.name}: profile does not match the register entry")
-    return profile
+    addresses = (listing.endpoint, profile.public_endpoint, profile.transaction_endpoint)
+    if not all(address.startswith(entry.domain) for address in addresses):
+        raise NotTrusted(f"Adresse gehört nicht zur registrierten Domain von {entry.name}")
+    return VerifiedProvider(entry, profile)
+
+
+def verify_report(provider: VerifiedProvider, attested: dict[str, Any]) -> dict[str, Any]:
+    """Return a report only if the provider's signature covers exactly this content."""
+    try:
+        verify_attestation(
+            attested["attestation"],
+            attested["report"],
+            resolve_key=provider.registered_key,
+            now=datetime.now(UTC),
+        )
+    except ArtefactError as error:
+        raise NotTrusted(f"Angaben von {provider.entry.name} sind nicht signiert") from error
+    report: dict[str, Any] = attested["report"]
+    return report
