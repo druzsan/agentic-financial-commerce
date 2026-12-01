@@ -11,7 +11,7 @@ import type {
   SimulationBlock,
   VerificationBlock,
 } from '../types.ts'
-import { SimulationChart } from './SimulationChart.tsx'
+import { LineKey, SimulationChart } from './SimulationChart.tsx'
 
 /** A provider's name with a dot in its colour. The text itself stays in the text colour. */
 export function ProviderName({ name, colour }: { name: string; colour: string }) {
@@ -84,6 +84,7 @@ function Product({ product }: { product: ProductCell }) {
   return (
     <div className="product">
       {product.name}
+      {product.exclusive && <span className="tag">nur hier</span>}
       <div className="muted">
         laufend {percent(product.ter)} · Kauf {percent(product.buy_cost)} · Verkauf{' '}
         {percent(product.sell_cost)}
@@ -97,7 +98,7 @@ function Product({ product }: { product: ProductCell }) {
 function Comparison({ block }: { block: ComparisonBlock }) {
   return (
     <section className="card">
-      <h3>Vergleich der Depots</h3>
+      <h3>{block.title}</h3>
       <table className="even">
         <thead>
           <tr>
@@ -124,10 +125,7 @@ function Comparison({ block }: { block: ComparisonBlock }) {
           </tr>
           {block.rows.map((row) => (
             <tr key={row.label}>
-              <th>
-                {row.label}
-                {row.hint && <div className="muted">{row.hint}</div>}
-              </th>
+              <th>{row.label}</th>
               {row.cells.map((products, column) => (
                 <td key={block.providers[column].name}>
                   {products.length === 0 && <span className="muted">nicht im Angebot</span>}
@@ -150,16 +148,10 @@ function Comparison({ block }: { block: ComparisonBlock }) {
 }
 
 function Simulation({ block }: { block: SimulationBlock }) {
-  const costs = block.entries.map((entry) =>
-    entry.simulation
-      ? Number(entry.simulation.costs.purchase) + Number(entry.simulation.costs.depot)
-      : null,
+  const costs = block.entries.map(
+    (entry) => Number(entry.simulation.costs.purchase) + Number(entry.simulation.costs.depot),
   )
-  const highestCost = Math.max(1, ...costs.map((cost) => cost ?? 0))
-  const figure = (pick: (entry: NonNullable<SimulationBlock['entries'][0]['simulation']>) => string) =>
-    block.entries.map((entry) => (
-      <td key={entry.provider}>{entry.simulation ? euro(pick(entry.simulation)) : ''}</td>
-    ))
+  const highestCost = Math.max(1, ...costs)
 
   return (
     <section className="card">
@@ -168,68 +160,50 @@ function Simulation({ block }: { block: SimulationBlock }) {
 
       <h4>Kaufkosten und Depotgebühren über die Laufzeit</h4>
       <div className="bars">
-        {block.entries.map((entry, index) => {
-          const cost = costs[index]
-          return (
-            <div key={entry.provider} className="bar-row">
-              <ProviderName name={entry.provider} colour={entry.colour} />
-              {cost === null ? (
-                <span className="muted">nicht im Angebot</span>
-              ) : (
-                <div className="bar-track">
-                  <div
-                    className="bar"
-                    title={`Kaufkosten ${euro(entry.simulation!.costs.purchase)} · Depotgebühren ${euro(entry.simulation!.costs.depot)}`}
-                    style={{ width: `${(cost / highestCost) * 100}%`, background: entry.colour }}
-                  />
-                  <span className="bar-value">{euro(cost)}</span>
-                </div>
-              )}
+        {block.entries.map((entry, index) => (
+          <div key={entry.label} className="bar-row">
+            <span>{entry.label}</span>
+            <div className="bar-track">
+              <div
+                className="bar"
+                title={`Kaufkosten ${euro(entry.simulation.costs.purchase)} · Depotgebühren ${euro(entry.simulation.costs.depot)}`}
+                style={{ width: `${(costs[index] / highestCost) * 100}%`, background: entry.colour }}
+              />
+              <span className="bar-value">{euro(costs[index])}</span>
             </div>
-          )
-        })}
+          </div>
+        ))}
       </div>
 
-      <table className="even">
+      <table className="figures">
         <thead>
           <tr>
             <th />
-            {block.entries.map((entry) => (
-              <th key={entry.provider}>
-                <ProviderName name={entry.provider} colour={entry.colour} />
-              </th>
-            ))}
+            <th>Einzahlungen</th>
+            <th>Endwert</th>
+            <th>Kaufkosten</th>
+            <th>Depotgebühren</th>
+            <th>Ergebnis nach Kosten</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <th>Produkt</th>
-            {block.entries.map((entry) => (
-              <td key={entry.provider}>
-                {entry.product ?? <span className="muted">nicht im Angebot</span>}
+          {block.entries.map((entry) => (
+            <tr key={entry.label}>
+              <th>
+                <span className="line-name">
+                  <LineKey entry={entry} />
+                  {entry.label}
+                </span>
+              </th>
+              <td>{euro(entry.simulation.summary.contributions)}</td>
+              <td>{euro(entry.simulation.summary.end_value)}</td>
+              <td>{euro(entry.simulation.costs.purchase)}</td>
+              <td>{euro(entry.simulation.costs.depot)}</td>
+              <td>
+                <strong>{euro(entry.simulation.summary.result)}</strong>
               </td>
-            ))}
-          </tr>
-          <tr>
-            <th>Einzahlungen</th>
-            {figure((s) => s.summary.contributions)}
-          </tr>
-          <tr>
-            <th>Endwert</th>
-            {figure((s) => s.summary.end_value)}
-          </tr>
-          <tr>
-            <th>Kaufkosten</th>
-            {figure((s) => s.costs.purchase)}
-          </tr>
-          <tr>
-            <th>Depotgebühren</th>
-            {figure((s) => s.costs.depot)}
-          </tr>
-          <tr className="total">
-            <th>Ergebnis nach Kosten</th>
-            {figure((s) => s.summary.result)}
-          </tr>
+            </tr>
+          ))}
         </tbody>
       </table>
       {block.notices.map((notice) => (

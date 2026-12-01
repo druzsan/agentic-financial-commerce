@@ -28,13 +28,16 @@ export interface ProductCell {
   buy_cost: string
   sell_cost: string
   fund_volume_million_eur: string | null
+  /** No other verified provider offers this product. */
+  exclusive: boolean
 }
 
 export interface ComparisonBlock {
   type: 'comparison'
+  title: string
   providers: { name: string; colour: string; opening_fee: string; yearly_fee: string }[]
   /** One row per index or product class; each cell lists that provider's products. */
-  rows: { label: string; hint: string; cells: ProductCell[][] }[]
+  rows: { label: string; cells: ProductCell[][] }[]
   left_out: { name: string; reason: string }[]
 }
 
@@ -51,11 +54,15 @@ export interface Simulation {
   summary: { contributions: string; end_value: string; result: string; result_percent: string }
 }
 
+/** One line of a chart: one product in one depot. */
 export interface SimulationEntry {
   provider: string
+  product: string
+  /** What tells this line from the others: the provider, the product, or both. */
+  label: string
   colour: string
-  product: string | null
-  simulation: Simulation | null
+  style: 'solid' | 'dashed' | 'dotted'
+  simulation: Simulation
 }
 
 export interface SimulationBlock {

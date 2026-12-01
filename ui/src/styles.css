@@ -430,10 +430,32 @@ label.inline {
 }
 
 .line-key {
-  display: inline-block;
-  width: 1rem;
-  height: 2px;
-  border-radius: 1px;
+  flex: none;
+  width: 1.4rem;
+  height: 0.5rem;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.line-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tag {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+table.figures td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wash-key {
@@ -531,7 +553,7 @@ label.inline {
 
 .bar-row {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  grid-template-columns: 14rem 1fr;
   align-items: center;
   gap: 0.6rem;
 }
