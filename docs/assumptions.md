@@ -13,4 +13,7 @@ ask the client first.
 | A-06 | The German EUDI Wallet offers identification from 2027 and signatures some time before 2030 | Anchor of the target picture | eID and confirmation in the provider app remain the anchor |
 | A-07 | Customer agents can use third-party MCP servers | Basis of the interface decision | Another adapter becomes the first one |
 | A-08 | The existing landscape offers interfaces for depot creation, orders, screening and partner assignment | Needed by the integration layer | Integration effort dominates the roadmap |
-| A-09 | Partner banks keep receiving commissions for assigned customers and deliver service in return | Basis of the answer to the channel conflict | Pricing and channel strategy must be renegotiated |
+| A-09 | Every customer can be assigned to a partner bank | Needed by most options for the channel conflict and by the advisor hand-off | Hand-off goes to an advisory unit of the Fondsgesellschaft |
+| A-10 | By 2030 the relying-party register of the wallet ecosystem also serves as trust anchor for agent endpoints | Basis of provider verification in the prototype | Layered verification of today remains; more effort on the agent side |
+| A-11 | By 2030 the wallet supports one bundled approval (identity release, declarations, signature) and signed mandates | Basis of the delegation scenarios in the demo | Confirmation per act remains; more interactions for the customer |
+| A-12 | Providers answer the portfolio simulation in a common schema | Makes results comparable across providers | Agents normalise the answers themselves |

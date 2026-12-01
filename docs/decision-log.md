@@ -9,7 +9,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Which real company type does the fictional client represent?
 - **Options:** Union Investment / Deka style fund company with bank network · asset manager without own depots · neo-broker
 - **Criteria:** fit to the task text, public documentation, relevance of the channel conflict
-- **Chosen:** Union Investment and Deka as references; fictional fund company with own depot-keeping entity, fund and ETF depot, partner banks
+- **Chosen:** Union Investment and Deka as references; two fictional fund companies (Blau Invest, Rot Invest) with own depot-keeping entity, own funds plus index products of several issuers, partner banks
 - **Rejected / can overturn:** neo-broker (no channel conflict, no bank network). Overturned if the client has no own direct channel (A-01)
 - **Details:** [01](design/01-client-archetype.md)
 
@@ -52,10 +52,11 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 ## D-06 Identity and authorisation — proposed
 
 - **Question:** How are identification and the customer's will established with an agent in between?
-- **Options:** EUDI Wallet · eID · VideoIdent · confirmation in the provider app · agent-held credentials
-- **Criteria:** legal acceptance from 2027, fraud resistance, customer effort, availability
-- **Chosen:** wallet first with fallbacks behind one interface; declarations confirmed by the customer; every binding act needs a signed confirmation bound to the content; appropriateness check always runs
-- **Rejected / can overturn:** agent-held credentials (no proof of will). Overturned if the wallet roll-out fails
+- **Options (identity):** EUDI Wallet · eID · VideoIdent · agent-held credentials
+- **Options (delegation, towards 2030):** D1 confirmation per act · D2 bundled confirmation · D3 mandate · D4 delegation at the provider · D5 licensed operator as representative · D6 reusable identification
+- **Criteria:** legal acceptance from 2027, proof of the customer's will, fraud resistance, customer effort, availability
+- **Chosen:** wallet first with fallbacks behind one interface; every binding act needs a signed artefact bound to the content; demo uses D2 for opening and first order, D3 for later purchases as extension; appropriateness check always runs
+- **Rejected / can overturn:** agent-held credentials (no proof of will); D5 and D6 depend on third parties. Overturned if the wallet roll-out fails
 - **Details:** [06](design/06-identity-and-authorization.md)
 
 ## D-07 Brand presence and LLM on the provider side — decided
@@ -63,7 +64,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** How is the provider present without a website visit, and does it need an own LLM?
 - **Options:** curated machine-readable content and tools · own LLM-based brand agent
 - **Criteria:** risk of wrong statements and accidental advice, attack surface, cost
-- **Chosen:** curated, signed content and data tools (performance, simulation); no LLM on the provider side
+- **Chosen:** curated, signed content and data tools (performance, stateless portfolio simulation for comparison across providers); no LLM on the provider side
 - **Rejected / can overturn:** brand agent (hallucination and injection risk). Overturned if agents prefer conversational partners over data sources
 - **Details:** [03](design/03-agent-interfaces.md)
 
@@ -81,16 +82,16 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Which end-to-end scenario is implemented?
 - **Options:** savings plan only · compare and open and buy · depot for a child · depot transfer
 - **Criteria:** covers discovery, onboarding, order, escalation, manipulation
-- **Chosen:** compare two depots; open the depot and buy a specific product; escalation; manipulation
+- **Chosen:** compare the depots of two fund companies (costs of opening and keeping, buying and selling, TER of comparable positions, unique positions); open the depot and buy a specific product; escalation; manipulation
 - **Rejected / can overturn:** depot for a child (two guardians, too complex for the time)
 - **Details:** [10](design/10-prototype-scope.md)
 
-## D-10 Stack and persistence — proposed
+## D-10 Stack and persistence — decided (workflow engine for the target: open)
 
 - **Question:** Which stack, and which persistence on the provider side?
 - **Options:** PostgreSQL · workflow engine · event sourcing · document database
 - **Criteria:** scalability in a real system, auditability, effort in the prototype
-- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose (decided); PostgreSQL with state table and append-only audit table, state machine behind an interface (proposed)
+- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose; PostgreSQL with state table and append-only audit table, state machine behind an interface
 - **Rejected / can overturn:** SQLite (not a production path), document database (scale not needed). Workflow engine for the target is open
 - **Details:** [08](design/08-provider-architecture.md), [10](design/10-prototype-scope.md)
 
@@ -117,8 +118,8 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** How do agent and customer verify the provider?
 - **Options:** domain only · signed profile · register lookup · qualified certificate or seal · wallet relying-party registration
 - **Criteria:** closes the chain endpoint → domain → legal entity → licence, usable today, visible to the customer
-- **Chosen:** layered verification; wallet relying-party registration as the anchor the customer sees
-- **Rejected / can overturn:** single mechanism (none closes the chain today). Overturned by a common trust registry for agent endpoints
+- **Chosen:** today layered verification; for 2030 the assumption that the relying-party register of the wallet ecosystem also anchors agent endpoints; the prototype implements this assumed state
+- **Rejected / can overturn:** single mechanism today (none closes the chain). Overturned if verifiable LEI, a supervisory registry or vendor directories become the standard first
 - **Details:** [07](design/07-provider-trust.md)
 
 ## D-15 Architecture and deployment — proposed
@@ -130,12 +131,11 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** separate agent system (parallel process, double compliance effort). Workflow engine choice is open
 - **Details:** [08](design/08-provider-architecture.md)
 
-## D-16 Partner banks and agent fees — proposed
+## D-16 Partner banks and agent fees — analysis only
 
 - **Question:** How are partner banks treated, and is the agent provider paid?
 - **Options (banks):** cheaper direct channel · assignment with the same price · shared platform · separate brand
 - **Options (agent):** no payment · fee per lead · commission · customer pays
 - **Criteria:** channel conflict, inducement rules, trust in the agent, dependency on gatekeepers
-- **Chosen:** assignment to a partner bank with service in return, shared platform as target; no payment to agent providers, fee per lead at most
-- **Rejected / can overturn:** cheaper direct channel (Allianz precedent), commission to agents (conflict of interest, licence). Overturned by an inducement ban or by paid placement as the only way to be listed
+- **Chosen:** none. These are strategic decisions of the client; this work analyses options and consequences. The technical design stays neutral: a case carries a partner bank reference, there is no payment flow to agent providers
 - **Details:** [09](design/09-business-model.md)
