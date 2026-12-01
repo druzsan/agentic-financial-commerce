@@ -9,7 +9,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Which real company type does the fictional client represent?
 - **Options:** Union Investment / Deka style fund company with bank network · asset manager without own depots · neo-broker
 - **Criteria:** fit to the task text, public documentation, relevance of the channel conflict
-- **Chosen:** Union Investment and Deka as references; two fictional fund companies (Blau Invest, Rot Invest) with own depot-keeping entity, own funds plus index products of several issuers, partner banks
+- **Chosen:** Union Investment and Deka as references; two fictional fund companies (Blau Invest, Rot Invest) with own depot-keeping entity, own funds plus index products of several issuers, partner banks; Grau Broker as third provider with index products only
 - **Rejected / can overturn:** neo-broker (no channel conflict, no bank network). Overturned if the client has no own direct channel (A-01)
 - **Details:** [01](design/01-client-archetype.md)
 
@@ -18,7 +18,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Where does investment advice happen, and who decides?
 - **Options:** no advice · advice on the customer side · advice on the provider side
 - **Criteria:** regulation (licence, suitability duties), liability, channel conflict
-- **Chosen:** agent channel is non-advised; advice on the customer side is accepted but not relied upon; advice on the provider side by hand-off to an advisor; the customer decides
+- **Chosen:** agent channel is non-advised; advice on the customer side is accepted but not relied upon; advice on the provider side by hand-off to an advisor; the customer decides. The demo agent may propose on the basis of provider data and acts only after explicit agreement; the legal exposure of such an agent is documented, not solved
 - **Rejected / can overturn:** advice tool in the agent channel (full suitability duties, liability). Overturned if digital advice becomes a business goal
 - **Details:** [02](design/02-advice-boundary.md)
 
@@ -31,13 +31,13 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** commitment to a single commerce protocol (retail checkout semantics, unstable). Overturned if large assistants stop consuming third-party MCP servers
 - **Details:** [03](design/03-agent-interfaces.md)
 
-## D-04 Autonomy level — proposed
+## D-04 Autonomy level — decided
 
 - **Question:** How much may the agent do without the customer?
 - **Options:** L0 inform · L1 prepare · L2 mandate · L3 full delegation
 - **Criteria:** regulation, proof of the customer's will, liability, customer benefit
-- **Chosen:** prototype implements L0 and L1; architecture prepared for L2 (mandate = confirmation with wider scope); L3 not planned
-- **Rejected / can overturn:** L3 (identification and signature are tied to the person). Overturned by a recognised mandate or representation mechanism for software agents
+- **Chosen:** target for 2030 is L2: a mandate with explicit limits, including depot opening. Prototype implements L0 and L2, with L1 as step-up path outside the mandate; one mechanism for both (mandate = confirmation with wider scope)
+- **Rejected / can overturn:** L3, unlimited delegation (no cap on damage, no proof of what the customer wanted). Overturned if mandates for software agents gain no legal recognition by 2030; then L1 with bundled confirmation is the target
 - **Details:** [04](design/04-autonomy-levels.md)
 
 ## D-05 Detection of human intervention — proposed
@@ -49,14 +49,14 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** LLM judgement (not reproducible, manipulable). Hybrid only for hints to the back office, never for decisions
 - **Details:** [05](design/05-human-intervention.md)
 
-## D-06 Identity and authorisation — proposed
+## D-06 Identity and authorisation — decided
 
 - **Question:** How are identification and the customer's will established with an agent in between?
 - **Options (identity):** EUDI Wallet · eID · VideoIdent · agent-held credentials
 - **Options (delegation, towards 2030):** D1 confirmation per act · D2 bundled confirmation · D3 mandate · D4 delegation at the provider · D5 licensed operator as representative · D6 reusable identification
 - **Criteria:** legal acceptance from 2027, proof of the customer's will, fraud resistance, customer effort, availability
-- **Chosen:** wallet first with fallbacks behind one interface; every binding act needs a signed artefact bound to the content; demo uses D2 for opening and first order, D3 for later purchases as extension; appropriateness check always runs
-- **Rejected / can overturn:** agent-held credentials (no proof of will); D5 and D6 depend on third parties. Overturned if the wallet roll-out fails
+- **Chosen:** EUDI Wallet as base (mock in the prototype) for identity data, customer-signed profile and mandate; every binding act needs a signed artefact (mandate or confirmation); demo uses D3 with a budget as base and confirmation per act as step-up; appropriateness check always runs
+- **Rejected / can overturn:** agent-held credentials (no proof of will); D5 and D6 depend on third parties. Overturned if the wallet roll-out fails or supervisors reject identification without a live interaction
 - **Details:** [06](design/06-identity-and-authorization.md)
 
 ## D-07 Brand presence and LLM on the provider side — decided
@@ -64,8 +64,8 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** How is the provider present without a website visit, and does it need an own LLM?
 - **Options:** curated machine-readable content and tools · own LLM-based brand agent
 - **Criteria:** risk of wrong statements and accidental advice, attack surface, cost
-- **Chosen:** curated, signed content and data tools (performance, stateless portfolio simulation for comparison across providers); no LLM on the provider side
-- **Rejected / can overturn:** brand agent (hallucination and injection risk). Overturned if agents prefer conversational partners over data sources
+- **Chosen:** curated, signed content and data tools; a stateless portfolio simulation for three simple cases returns JSON with provider name, colour and notices, and the agent renders it; no LLM on the provider side
+- **Rejected / can overturn:** brand agent (hallucination and injection risk); provider-rendered widgets (depend on each assistant, attack surface). Overturned if agents prefer conversational partners over data sources
 - **Details:** [03](design/03-agent-interfaces.md)
 
 ## D-08 Prototype scope — decided
@@ -82,7 +82,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Question:** Which end-to-end scenario is implemented?
 - **Options:** savings plan only · compare and open and buy · depot for a child · depot transfer
 - **Criteria:** covers discovery, onboarding, order, escalation, manipulation
-- **Chosen:** compare the depots of two fund companies (costs of opening and keeping, buying and selling, TER of comparable positions, unique positions); open the depot and buy a specific product; escalation; manipulation
+- **Chosen:** compare the depots of three providers (costs of opening and keeping, buying and selling, TER of comparable positions, unique positions); issue a mandate, open the depot and buy a specific product; escalation; manipulation
 - **Rejected / can overturn:** depot for a child (two guardians, too complex for the time)
 - **Details:** [10](design/10-prototype-scope.md)
 
@@ -106,14 +106,14 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 ## D-12 Languages — decided
 
 - **Question:** Which language for which artefact?
-- **Chosen:** repository in English; slides in German; main decisions translated into the slide appendix
+- **Chosen:** repository, code and tool schemas in English; everything a person reads in the system in German (UI, agent dialogue, provider content); slides in German; main decisions translated into the slide appendix
 
 ## D-13 References for the Ist-Analyse — decided
 
 - **Question:** Which providers describe today's process?
 - **Chosen:** Union Investment and Deka as targets; direct banks and neo-brokers with well documented processes as friction benchmark
 
-## D-14 Provider trust — proposed
+## D-14 Provider trust — decided
 
 - **Question:** How do agent and customer verify the provider?
 - **Options:** domain only · signed profile · register lookup · qualified certificate or seal · wallet relying-party registration
