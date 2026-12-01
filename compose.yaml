@@ -1,7 +1,17 @@
 # The same image runs every Python service; the command and the environment decide what it is.
+# A service counts as started only when it answers, so that whatever depends on it can use it.
 x-python: &python
   image: agentic-financial-commerce:local
   build: .
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen("http://localhost:8000/health")
+    interval: 2s
+    timeout: 3s
+    retries: 30
 
 # A gateway: migrate its database, load its price files, then serve.
 x-gateway: &gateway
@@ -14,7 +24,7 @@ x-gateway: &gateway
     postgres:
       condition: service_healthy
     mocks:
-      condition: service_started
+      condition: service_healthy
 
 x-gateway-environment: &gateway-environment
   GATEWAY_PRICES_DIR: /app/seed/prices
@@ -86,18 +96,25 @@ services:
       GATEWAY_PUBLIC_URL: http://lookalike:8000
       GATEWAY_SIGNING_KEY_LABEL: not-blau-invest
 
-  # The customer's agent, serving the chat view. The same agent as a scripted run:
-  #   docker compose run --rm agent python -m customer_agent.scripted
+  # The customer's agent, serving the chat view. With OPENAI_API_KEY in the file .env it
+  # understands free language; without it, it maps requests to actions by keywords.
+  # The same agent as a scripted run:  make demo
   agent:
     <<: *python
     command: uvicorn customer_agent.service:create_app --factory --host 0.0.0.0 --port 8000
     environment:
       MOCKS_URL: http://mocks:8000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AGENT_MODEL: ${AGENT_MODEL:-}
     depends_on:
-      - gateway-blau
-      - gateway-rot
-      - gateway-grau
-      - lookalike
+      gateway-blau:
+        condition: service_healthy
+      gateway-rot:
+        condition: service_healthy
+      gateway-grau:
+        condition: service_healthy
+      lookalike:
+        condition: service_healthy
     ports:
       - "8200:8000"
 
@@ -105,7 +122,7 @@ services:
   ui:
     build: ./ui
     depends_on:
-      - agent
+      agent:
+        condition: service_healthy
     ports:
       - "8080:80"
-
