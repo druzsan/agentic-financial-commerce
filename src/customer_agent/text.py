@@ -56,10 +56,12 @@ def _product(cell: ProductCell) -> str:
     if cell.fund_volume_million_eur:
         millions = f"{cell.fund_volume_million_eur:,.0f}".replace(",", ".")
         volume = f", Fondsvolumen {millions} Mio. €"
+    risk = f", Risikoindikator {cell.risk_indicator} von 7" if cell.risk_indicator else ""
     only_here = ", nur bei diesem Anbieter" if cell.exclusive else ""
+    description = f": {cell.description}" if cell.description else ""
     return (
         f"{cell.name} (laufend {percent(cell.ter)}, Kauf {percent(cell.buy_cost)}, "
-        f"Verkauf {percent(cell.sell_cost)}{volume}{only_here})"
+        f"Verkauf {percent(cell.sell_cost)}{volume}{risk}{only_here}){description}"
     )
 
 

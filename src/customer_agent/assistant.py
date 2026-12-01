@@ -76,6 +76,10 @@ class PortraitBlock(BaseModel):
 
 class ProductCell(BaseModel):
     name: str
+    description: str = ""
+    """What the product invests in, as its provider publishes it."""
+    risk_indicator: int | None = None
+    """Risk indicator of the Basisinformationsblatt, from 1 (lowest) to 7."""
     ter: Decimal
     buy_cost: Decimal
     sell_cost: Decimal
@@ -412,7 +416,8 @@ class Assistant:
             offer_it = "bietet" if len(unchecked) == 1 else "bieten"
             findings.append(
                 f"{' und '.join(unchecked)} {verb} Konditionen, {offer_it} aber keine Simulation "
-                "an."
+                "an; die Produkte dort lassen sich nach Anlageschwerpunkt, Risikoindikator und "
+                "Kosten vergleichen."
             )
         # A proposal needs evidence: among several providers, the one whose figures can be checked.
         proposed = checkable[0] if unchecked and len(checkable) == 1 else None

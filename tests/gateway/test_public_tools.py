@@ -40,6 +40,15 @@ async def public_tools(seed_file: str) -> set[str]:
     return {tool.name for tool in await server.list_tools()}
 
 
+def test_the_same_product_is_described_the_same_at_every_provider() -> None:
+    described: dict[str, tuple[str, int]] = {}
+    for seed_file in ("blau.json", "rot.json", "grau.json"):
+        for product in Seed.load(SEEDS / seed_file).products:
+            text = (product.description, product.risk_indicator)
+            assert product.description.endswith(".")
+            assert described.setdefault(product.isin, text) == text
+
+
 @pytest.mark.parametrize(
     ("seed_file", "simulates"), [("blau.json", True), ("rot.json", False), ("grau.json", True)]
 )

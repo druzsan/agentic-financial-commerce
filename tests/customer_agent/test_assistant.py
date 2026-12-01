@@ -308,7 +308,7 @@ async def test_the_agent_proposes_the_only_provider_whose_figures_it_can_check(
     (simulation,) = only(SimulationBlock, reply)
     assert drawn(simulation) == [("Blau Invest", "EQUITY")]  # a chart only where one is offered
     assert reply.proposed == "Blau Invest"
-    assert "Rot Invest nennt Konditionen, bietet aber keine Simulation an." in last_text(reply)
+    assert "Rot Invest nennt Konditionen, bietet aber keine Simulation an" in last_text(reply)
     assert "Ich schlage Blau Invest vor" in last_text(reply)
     assert reply.suggestions == [
         "Eröffne ein Depot bei Blau Invest",
@@ -331,6 +331,22 @@ async def test_without_a_difference_in_what_can_be_checked_nobody_is_proposed(
     assert only(SimulationBlock, alone) == []
     assert "bietet aber keine Simulation an" in last_text(alone)
     assert alone.proposed is None
+
+
+async def test_a_provider_without_simulation_is_still_described_by_its_products(
+    agent: Assistant,
+) -> None:
+    described = RED_FUND | {"description": "Investiert weltweit.", "risk_indicator": 4}
+    agent.offers = [an_offer("Rot Invest", described, simulates=False)]
+
+    reply = await agent.compare("managed_funds")
+
+    (table,) = only(ComparisonBlock, reply)
+    (cell,) = table.rows[0].cells[0]
+    assert (cell.description, cell.risk_indicator) == ("Investiert weltweit.", 4)
+    assert "Risikoindikator 4 von 7" in render(table)
+    assert "RED (" in render(table) and "): Investiert weltweit." in render(table)
+    assert "nach Anlageschwerpunkt, Risikoindikator und Kosten" in last_text(reply)
 
 
 async def test_if_every_provider_can_be_checked_nobody_is_proposed(agent: Assistant) -> None:

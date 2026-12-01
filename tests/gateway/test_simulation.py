@@ -16,6 +16,8 @@ def a_product(isin: str = "P1", buy_cost: str = "0", ter: str = "0") -> Product:
         name=isin,
         issuer="Test",
         product_class=ProductClass.INDEX_FUND,
+        risk_indicator=4,
+        description="Ein Indexfonds.",
         ter=Decimal(ter),
         buy_cost=Decimal(buy_cost),
     )

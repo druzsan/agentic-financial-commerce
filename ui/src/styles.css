@@ -640,7 +640,12 @@ button.chat-link.active {
 }
 
 .product + .product {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.product .description {
+  font-size: 0.87rem;
+  margin: 0.15rem 0;
 }
 
 .person {

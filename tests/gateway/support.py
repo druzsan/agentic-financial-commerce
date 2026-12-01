@@ -41,6 +41,8 @@ INDEX_FUND = Product(
     issuer="Indexa",
     product_class=ProductClass.INDEX_FUND,
     tracked_index="MSCI World",
+    risk_indicator=4,
+    description="Indexfonds, der den MSCI World nachbildet.",
     ter=Decimal("0.20"),
 )
 MANAGED_FUND = Product(
@@ -48,6 +50,8 @@ MANAGED_FUND = Product(
     name="BlauGlobal",
     issuer="Blau Invest",
     product_class=ProductClass.MANAGED_EQUITY_FUND,
+    risk_indicator=4,
+    description="Aktiv gemanagter Aktienfonds, der weltweit investiert.",
     ter=Decimal("1.45"),
 )
 

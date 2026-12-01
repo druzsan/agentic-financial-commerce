@@ -85,11 +85,13 @@ function Product({ product }: { product: ProductCell }) {
     <div className="product">
       {product.name}
       {product.exclusive && <span className="tag">nur hier</span>}
+      {product.description && <div className="description">{product.description}</div>}
       <div className="muted">
         laufend {percent(product.ter)} · Kauf {percent(product.buy_cost)} · Verkauf{' '}
         {percent(product.sell_cost)}
         {product.fund_volume_million_eur &&
           ` · Fondsvolumen ${whole(Number(product.fund_volume_million_eur))} Mio. €`}
+        {product.risk_indicator && ` · Risikoindikator ${product.risk_indicator} von 7`}
       </div>
     </div>
   )

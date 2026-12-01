@@ -24,6 +24,10 @@ export interface PortraitBlock {
 
 export interface ProductCell {
   name: string
+  /** What the product invests in, as its provider publishes it. */
+  description: string
+  /** Risk indicator of the Basisinformationsblatt, from 1 (lowest) to 7. */
+  risk_indicator: number | null
   ter: string
   buy_cost: string
   sell_cost: string
