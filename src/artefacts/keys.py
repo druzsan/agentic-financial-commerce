@@ -1,12 +1,21 @@
 """Ed25519 keys and their text form."""
 
 import base64
+import hashlib
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 
 def generate_private_key() -> Ed25519PrivateKey:
     return Ed25519PrivateKey.generate()
+
+
+def derive_demo_key(label: str) -> Ed25519PrivateKey:
+    """Derive a stable key from a label, so that demo services agree on keys after restarts.
+
+    For the prototype only. A real key is generated randomly and kept in a hardware module.
+    """
+    return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(label.encode()).digest())
 
 
 def public_key_to_text(key: Ed25519PublicKey) -> str:
