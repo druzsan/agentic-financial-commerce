@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Prototype of an agent gateway for agent-based depot opening"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.0",
     "httpx2>=2.16.2",
@@ -16,6 +17,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+data = [
+    "justetf-scraping",
+]
 dev = [
     "mypy>=1.13",
     "pytest>=8.3",
@@ -47,3 +51,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
+
+[tool.uv.sources]
+justetf-scraping = { git = "https://github.com/druzsan/justetf-scraping" }
