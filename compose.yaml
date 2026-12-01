@@ -86,11 +86,11 @@ services:
       GATEWAY_PUBLIC_URL: http://lookalike:8000
       GATEWAY_SIGNING_KEY_LABEL: not-blau-invest
 
-  # The scripted customer agent; started on demand:
-  #   docker compose run --rm agent
+  # The customer's agent, serving the chat view. The same agent as a scripted run:
+  #   docker compose run --rm agent python -m customer_agent.scripted
   agent:
     <<: *python
-    command: python -m customer_agent.scripted
+    command: uvicorn customer_agent.service:create_app --factory --host 0.0.0.0 --port 8000
     environment:
       MOCKS_URL: http://mocks:8000
     depends_on:
@@ -98,4 +98,5 @@ services:
       - gateway-rot
       - gateway-grau
       - lookalike
-    profiles: ["agent"]
+    ports:
+      - "8200:8000"
