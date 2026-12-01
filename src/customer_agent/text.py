@@ -5,6 +5,8 @@ from customer_agent.assistant import (
     CaseBlock,
     ComparisonBlock,
     OrderBlock,
+    PortraitBlock,
+    ProductCell,
     SimulationBlock,
     TextBlock,
     VerificationBlock,
@@ -23,6 +25,8 @@ def render(block: Block) -> str:
                 else f"[ Agent  ] Verworfen: „{item.name}“ ({item.endpoint}): {item.detail}."
                 for item in block.items
             )
+        case PortraitBlock():
+            return _portraits(block)
         case ComparisonBlock():
             return _comparison(block)
         case SimulationBlock():
@@ -39,24 +43,40 @@ def render(block: Block) -> str:
             )
 
 
+def _portraits(block: PortraitBlock) -> str:
+    lines = []
+    for provider in block.providers:
+        facts = "; ".join(f"{fact.label}: {fact.value}" for fact in provider.facts)
+        lines.append(f"\n{provider.name} über sich: „{provider.summary}“\n  {facts}")
+    return "\n".join(lines) + "\n"
+
+
+def _product(cell: ProductCell) -> str:
+    volume = (
+        f", Fondsvolumen {cell.fund_volume_million_eur:,.0f} Mio. €".replace(",", ".")
+        if cell.fund_volume_million_eur
+        else ""
+    )
+    return (
+        f"{cell.name} (laufend {percent(cell.ter)}, Kauf {percent(cell.buy_cost)}, "
+        f"Verkauf {percent(cell.sell_cost)}{volume})"
+    )
+
+
 def _comparison(block: ComparisonBlock) -> str:
     rows = [
         ["Depoteröffnung", *(euro(p.opening_fee) for p in block.providers)],
         ["Depotführung pro Jahr", *(euro(p.yearly_fee) for p in block.providers)],
     ]
-    for row in block.indices:
-        cells = row.products
-        rows += [
-            [f"{row.index}: Produkt", *(c.name if c else "nicht im Angebot" for c in cells)],
-            ["  laufende Kosten (TER)", *(percent(c.ter) if c else "" for c in cells)],
-            ["  Kaufkosten", *(percent(c.buy_cost) if c else "" for c in cells)],
-            ["  Verkaufskosten", *(percent(c.sell_cost) if c else "" for c in cells)],
-        ]
-    unique = "\n".join(
-        f"Nur bei {p.name}: {', '.join(p.unique_products) or 'keine'}" for p in block.providers
-    )
+    lines = []
+    for row in block.rows:
+        lines.append(f"{row.label}{f' ({row.hint})' if row.hint else ''}:")
+        for provider, cells in zip(block.providers, row.cells, strict=True):
+            offered = "; ".join(_product(cell) for cell in cells) or "nicht im Angebot"
+            lines.append(f"  {provider.name}: {offered}")
+    lines += [f"Nicht berücksichtigt: {entry.name} ({entry.reason})" for entry in block.left_out]
     header = ["", *(p.name for p in block.providers)]
-    return f"\nVergleich der Depots\n{table(header, rows)}\n\n{unique}\n"
+    return "\nVergleich der Depots\n" + table(header, rows) + "\n\n" + "\n".join(lines) + "\n"
 
 
 def _simulation(block: SimulationBlock) -> str:

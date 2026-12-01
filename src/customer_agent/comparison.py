@@ -10,7 +10,9 @@ from decimal import Decimal
 from typing import Any
 
 from customer_agent.provider_client import call, connect
-from customer_agent.trust import VerifiedProvider, verify_report
+from customer_agent.trust import VerifiedProvider, accept
+
+INDEX_FUND = "index_fund"
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,8 @@ class Offer:
     """What one provider publishes about itself."""
 
     provider: VerifiedProvider
+    portrait: dict[str, Any]
+    """How the provider presents itself; signed by it and meant to be quoted."""
     depot: dict[str, Any]
     products: list[dict[str, Any]]
 
@@ -30,8 +34,16 @@ class Offer:
         candidates = [p for p in self.products if p.get("tracked_index") == tracked_index]
         return min(candidates, key=_yearly_cost, default=None)
 
-    def of_class(self, product_class: str) -> dict[str, Any] | None:
-        return next((p for p in self.products if p["product_class"] == product_class), None)
+    def of_class(self, product_class: str) -> list[dict[str, Any]]:
+        return [p for p in self.products if p["product_class"] == product_class]
+
+    @property
+    def index_products(self) -> list[dict[str, Any]]:
+        return self.of_class(INDEX_FUND)
+
+    @property
+    def managed_funds(self) -> list[dict[str, Any]]:
+        return [p for p in self.products if p["product_class"] != INDEX_FUND]
 
     def by_isin(self, isin: str) -> dict[str, Any] | None:
         return next((p for p in self.products if p["isin"] == isin), None)
@@ -44,16 +56,18 @@ def _yearly_cost(product: dict[str, Any]) -> Decimal:
 
 async def collect(provider: VerifiedProvider) -> Offer:
     async with connect(provider.profile.public_endpoint) as client:
+        attested = await call(client, "get_provider_portrait")
         depots = await call(client, "list_depot_models")
         products = await call(client, "list_products")
-    return Offer(provider, depots[0], products)
+    portrait = accept(provider, attested["portrait"], attested["attestation"])
+    return Offer(provider, portrait, depots[0], products)
 
 
 async def simulate(offer: Offer, positions: list[dict[str, str]], years: int) -> dict[str, Any]:
     """Ask the provider for a simulation and accept it only with a valid signature."""
     async with connect(offer.provider.profile.public_endpoint) as client:
         attested = await call(client, "simulate_portfolio", positions=positions, years=years)
-    return verify_report(offer.provider, attested)
+    return accept(offer.provider, attested["report"], attested["attestation"])
 
 
 def indices(offers: list[Offer]) -> list[str]:
@@ -76,16 +90,13 @@ def common_product(offers: list[Offer], tracked_index: str) -> dict[str, Any] | 
     return min(candidates, key=lambda p: Decimal(p["ter"]), default=None)
 
 
-def unique_products(offers: list[Offer]) -> dict[str, list[str]]:
+def unique_products(offers: list[Offer]) -> dict[str, list[dict[str, Any]]]:
     """Products that exactly one provider offers, per provider."""
     counts: dict[str, int] = {}
     for offer in offers:
         for product in offer.products:
             counts[product["isin"]] = counts.get(product["isin"], 0) + 1
-    return {
-        offer.name: [p["name"] for p in offer.products if counts[p["isin"]] == 1]
-        for offer in offers
-    }
+    return {offer.name: [p for p in offer.products if counts[p["isin"]] == 1] for offer in offers}
 
 
 # --- text output, in German ---

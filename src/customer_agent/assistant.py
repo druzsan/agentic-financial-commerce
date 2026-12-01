@@ -6,6 +6,7 @@ declarations go from the wallet to the provider, never through here.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -45,11 +46,30 @@ class VerificationBlock(BaseModel):
     items: list[VerificationItem]
 
 
+class Fact(BaseModel):
+    label: str
+    value: str
+
+
+class Portrait(BaseModel):
+    name: str
+    colour: str
+    summary: str
+    """The provider in its own words, signed by it; shown as a quotation."""
+    facts: list[Fact]
+
+
+class PortraitBlock(BaseModel):
+    type: Literal["portraits"] = "portraits"
+    providers: list[Portrait]
+
+
 class ProductCell(BaseModel):
     name: str
     ter: Decimal
     buy_cost: Decimal
     sell_cost: Decimal
+    fund_volume_million_eur: Decimal | None = None
 
 
 class ProviderColumn(BaseModel):
@@ -57,19 +77,26 @@ class ProviderColumn(BaseModel):
     colour: str
     opening_fee: Decimal
     yearly_fee: Decimal
-    unique_products: list[str]
 
 
-class IndexRow(BaseModel):
-    index: str
-    products: list[ProductCell | None]
-    """The cheapest product on this index per provider, in the order of the columns."""
+class ComparisonRow(BaseModel):
+    label: str
+    hint: str
+    cells: list[list[ProductCell]]
+    """The products of each provider for this row, in the order of the columns."""
+
+
+class LeftOut(BaseModel):
+    name: str
+    reason: str
 
 
 class ComparisonBlock(BaseModel):
     type: Literal["comparison"] = "comparison"
     providers: list[ProviderColumn]
-    indices: list[IndexRow]
+    rows: list[ComparisonRow]
+    left_out: list[LeftOut]
+    """Verified providers that do not offer what was asked for."""
 
 
 class SimulationEntry(BaseModel):
@@ -117,7 +144,13 @@ class OrderBlock(BaseModel):
 
 
 type Block = Annotated[
-    TextBlock | VerificationBlock | ComparisonBlock | SimulationBlock | CaseBlock | OrderBlock,
+    TextBlock
+    | VerificationBlock
+    | PortraitBlock
+    | ComparisonBlock
+    | SimulationBlock
+    | CaseBlock
+    | OrderBlock,
     Field(discriminator="type"),
 ]
 
@@ -131,14 +164,25 @@ class Reply(BaseModel):
 # --- understanding a request ---------------------------------------------------------------
 
 
+type Focus = Literal["all", "index_funds", "managed_funds"]
+"""What a comparison is about. It decides which providers and products appear at all."""
+
+CLASS_NAMES = {
+    "managed_equity_fund": "Gemanagte Aktienfonds",
+    "mixed_fund": "Mischfonds",
+    "real_estate_fund": "Immobilienfonds",
+}
+
+
 @dataclass(frozen=True)
 class Intent:
     kind: Literal["compare", "open", "buy", "sell", "status", "unknown"]
     amount: Decimal | None = None
+    focus: Focus = "all"
 
 
 def interpret(text: str) -> Intent:
-    """Map a sentence to an action by keywords. A language model will take this place later."""
+    """Map a sentence to an action by keywords, for running without a language model."""
     lowered = text.lower()
     number = re.search(r"\d+(?:[.,]\d+)?", lowered)
     amount = Decimal(number.group().replace(",", ".")) if number else None
@@ -148,7 +192,11 @@ def interpret(text: str) -> Intent:
         return Intent("buy", amount)
     if "eröffne" in lowered or "depot bei" in lowered:
         return Intent("open")
-    if "vergleich" in lowered:
+    if any(word in lowered for word in ("vergleich", "anbieter", "welche")):
+        if any(word in lowered for word in ("gemanagt", "aktiv", "eigene")):
+            return Intent("compare", focus="managed_funds")
+        if any(word in lowered for word in ("index", "etf", "msci")):
+            return Intent("compare", focus="index_funds")
         return Intent("compare")
     if "status" in lowered or "stand" in lowered:
         return Intent("status")
@@ -169,6 +217,8 @@ class Assistant:
     case: dict[str, Any] | None = None
     orders: dict[str, str] = field(default_factory=dict)
     """Order id to product name, for the orders placed in this conversation."""
+    introduced: set[str] = field(default_factory=set)
+    """Providers whose portrait was already shown in this conversation."""
     _auth: MandateAuth | None = None
 
     async def handle(self, text: str) -> Reply:
@@ -181,7 +231,7 @@ class Assistant:
     async def _dispatch(self, text: str) -> Reply:
         intent = interpret(text)
         if intent.kind == "compare":
-            return await self.compare()
+            return await self.compare(intent.focus)
         if intent.kind == "open":
             return await self.open_depot(text)
         if intent.kind in ("buy", "sell"):
@@ -195,7 +245,10 @@ class Assistant:
                     "kaufen oder verkaufen. Womit soll ich anfangen?"
                 )
             ],
-            suggestions=["Vergleiche Depots für einen Sparplan"],
+            suggestions=[
+                "Vergleiche Depots für einen Sparplan",
+                "Welche Anbieter haben gemanagte Fonds?",
+            ],
         )
 
     # --- scenario 1: find, verify, compare; no personal data involved ---
@@ -227,62 +280,120 @@ class Assistant:
             )
         return VerificationBlock(items=items)
 
-    async def compare(self) -> Reply:
-        verification = await self.find_providers()
-        offers = self.offers
-        unique = comparison.unique_products(offers)
-        table = ComparisonBlock(
-            providers=[
-                ProviderColumn(
-                    name=offer.name,
-                    colour=offer.provider.profile.colour,
-                    opening_fee=offer.depot["opening_fee"],
-                    yearly_fee=offer.depot["yearly_fee"],
-                    unique_products=unique[offer.name],
-                )
-                for offer in offers
-            ],
-            indices=[
-                IndexRow(
-                    index=tracked_index,
-                    products=[_cell(offer.cheapest(tracked_index)) for offer in offers],
+    async def compare(self, focus: Focus = "all") -> Reply:
+        """Compare what the verified providers offer, limited to what was asked for.
+
+        A question about managed funds leaves out providers without such funds and shows no
+        index products; a question about index funds does the opposite.
+        """
+        blocks: list[Block] = []
+        if not self.offers:
+            blocks.append(await self.find_providers())
+
+        offers = [offer for offer in self.offers if _offers_what_is_asked(offer, focus)]
+        missing = "keine Indexfonds" if focus == "index_funds" else "keine gemanagten Fonds"
+        left_out = [
+            LeftOut(name=offer.name, reason=f"{missing} im Angebot")
+            for offer in self.offers
+            if offer not in offers
+        ]
+
+        new = [offer for offer in offers if offer.name not in self.introduced]
+        if new:
+            blocks.append(PortraitBlock(providers=[_portrait(offer) for offer in new]))
+            self.introduced.update(offer.name for offer in new)
+
+        rows: list[ComparisonRow] = []
+        if focus != "managed_funds":
+            rows += [
+                ComparisonRow(
+                    label=tracked_index,
+                    hint="günstigstes Produkt",
+                    cells=[_cells([offer.cheapest(tracked_index)]) for offer in offers],
                 )
                 for tracked_index in comparison.indices(offers)
-            ],
+            ]
+        if focus == "managed_funds":
+            rows += [
+                ComparisonRow(
+                    label=name, hint="", cells=[_cells(offer.of_class(code)) for offer in offers]
+                )
+                for code, name in CLASS_NAMES.items()
+                if any(offer.of_class(code) for offer in offers)
+            ]
+        if focus == "all":
+            unique = comparison.unique_products(offers)
+            rows.append(
+                ComparisonRow(
+                    label="Nur hier erhältlich",
+                    hint="",
+                    cells=[_cells(unique[offer.name]) for offer in offers],
+                )
+            )
+        blocks.append(
+            ComparisonBlock(
+                providers=[
+                    ProviderColumn(
+                        name=offer.name,
+                        colour=offer.provider.profile.colour,
+                        opening_fee=offer.depot["opening_fee"],
+                        yearly_fee=offer.depot["yearly_fee"],
+                    )
+                    for offer in offers
+                ],
+                rows=rows,
+                left_out=left_out,
+            )
         )
 
-        # The same product everywhere: the difference in the result is the difference in costs.
-        shared = comparison.common_product(offers, INDEX)
-        same_product = [offer.by_isin(shared["isin"]) if shared else None for offer in offers]
-        savings_plan = await self._simulate(
-            f"Sparplan 100 € monatlich, {YEARS} Jahre, gleiches Produkt bei allen Anbietern",
-            same_product,
-            {"monthly": "100"},
-        )
-        # Managed funds exist only at their own provider: here the products differ as well.
-        funds = [offer.of_class("managed_equity_fund") for offer in offers]
-        managed = await self._simulate(
-            f"Einmalanlage 5.000 € in einen gemanagten Aktienfonds, {YEARS} Jahre",
-            funds,
-            {"one_off": "5000"},
-        )
-
-        with_funds = [offer.name for offer, fund in zip(offers, funds, strict=True) if fund]
-        proposal = TextBlock(
-            text=f"Für den Sparplan hat {savings_plan.best_provider()} die geringsten Kosten. "
-            f"Gemanagte Aktienfonds gibt es nur bei {' und '.join(with_funds)}. "
-            "Bei welchem Anbieter soll ich ein Depot eröffnen?"
-        )
+        findings: list[str] = []
+        if focus != "managed_funds":
+            # The same product everywhere: the difference in the result is the difference in costs.
+            shared = comparison.common_product(offers, INDEX)
+            same_product = [offer.by_isin(shared["isin"]) if shared else None for offer in offers]
+            savings_plan = await self._simulate(
+                f"Sparplan 100 € monatlich, {YEARS} Jahre, gleiches Produkt bei allen Anbietern",
+                offers,
+                same_product,
+                {"monthly": "100"},
+            )
+            blocks.append(savings_plan)
+            findings.append(
+                f"Für den Sparplan hat {savings_plan.best_provider()} die geringsten Kosten."
+            )
+        if focus != "index_funds":
+            # Managed funds exist only at their own provider: here the products differ as well.
+            funds = [next(iter(offer.of_class("managed_equity_fund")), None) for offer in offers]
+            blocks.append(
+                await self._simulate(
+                    f"Einmalanlage 5.000 € in einen gemanagten Aktienfonds, {YEARS} Jahre",
+                    offers,
+                    funds,
+                    {"one_off": "5000"},
+                )
+            )
+            with_funds = [offer.name for offer in offers if offer.managed_funds]
+            findings.append(
+                f"Gemanagte Fonds gibt es bei {' und '.join(with_funds)}. Die Fonds sind "
+                "verschieden: Ihre Kosten stehen fest, die frühere Wertentwicklung ist keine "
+                "Prognose."
+            )
+        findings.append("Bei welchem Anbieter soll ich ein Depot eröffnen?")
+        blocks.append(TextBlock(text=" ".join(findings)))
         return Reply(
-            blocks=[verification, table, savings_plan, managed, proposal],
+            blocks=blocks,
             suggestions=[f"Eröffne ein Depot bei {offer.name}" for offer in offers],
         )
 
     async def _simulate(
-        self, title: str, products: list[dict[str, Any] | None], amount: dict[str, str]
+        self,
+        title: str,
+        offers: list[Offer],
+        products: list[dict[str, Any] | None],
+        amount: dict[str, str],
     ) -> SimulationBlock:
         entries, notices = [], []
-        for offer, product in zip(self.offers, products, strict=True):
+        for offer, product in zip(offers, products, strict=True):
             report = None
             if product:
                 positions = [{"isin": product["isin"], **amount}]
@@ -454,5 +565,35 @@ class Assistant:
         )
 
 
-def _cell(product: dict[str, Any] | None) -> ProductCell | None:
-    return ProductCell.model_validate(product) if product else None
+def _offers_what_is_asked(offer: Offer, focus: Focus) -> bool:
+    if focus == "index_funds":
+        return bool(offer.index_products)
+    if focus == "managed_funds":
+        return bool(offer.managed_funds)
+    return True
+
+
+def _cells(products: Sequence[dict[str, Any] | None]) -> list[ProductCell]:
+    return [ProductCell.model_validate(product) for product in products if product]
+
+
+def _portrait(offer: Offer) -> Portrait:
+    """The provider's signed self-description, with its key figures written out in German."""
+    about = offer.portrait["about"]
+    partners = about["partner_banks"]
+
+    def german(number: str) -> str:
+        return f"{Decimal(number):f}".replace(".", ",")
+
+    return Portrait(
+        name=offer.name,
+        colour=offer.provider.profile.colour,
+        summary=about["summary"],
+        facts=[
+            Fact(label="Gegründet", value=str(about["founded"])),
+            Fact(label="Kunden", value=f"{german(about['customers_million'])} Mio."),
+            Fact(label="Betreutes Vermögen", value=f"{german(about['assets_billion_eur'])} Mrd. €"),
+            Fact(label="Kundengruppen", value=about["client_groups"]),
+            Fact(label="Partnerbanken", value=f"rund {partners}" if partners else "keine"),
+        ],
+    )

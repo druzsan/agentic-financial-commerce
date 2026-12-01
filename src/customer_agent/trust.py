@@ -103,16 +103,12 @@ def check(
     return VerifiedProvider(entry, profile)
 
 
-def verify_report(provider: VerifiedProvider, attested: dict[str, Any]) -> dict[str, Any]:
-    """Return a report only if the provider's signature covers exactly this content."""
+def accept(provider: VerifiedProvider, content: dict[str, Any], attestation: str) -> dict[str, Any]:
+    """Return content only if the provider's signature covers exactly this content."""
     try:
         verify_attestation(
-            attested["attestation"],
-            attested["report"],
-            resolve_key=provider.registered_key,
-            now=datetime.now(UTC),
+            attestation, content, resolve_key=provider.registered_key, now=datetime.now(UTC)
         )
     except ArtefactError as error:
         raise NotTrusted(f"Angaben von {provider.entry.name} sind nicht signiert") from error
-    report: dict[str, Any] = attested["report"]
-    return report
+    return content
