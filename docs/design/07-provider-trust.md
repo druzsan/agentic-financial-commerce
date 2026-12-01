@@ -9,6 +9,9 @@ Facts are as of 2026-12-01. Items marked (S) come from secondary sources.
 Before an agent hands over personal data, it must know that the endpoint belongs to a licensed
 Fondsgesellschaft and not to a look-alike. How can the agent check this, and how can the customer?
 
+The document first describes the state today, then an assumed development until 2030 on which
+the prototype is based.
+
 ## The chain that has to hold
 
 ```
@@ -33,7 +36,7 @@ Each mechanism covers only part of this chain:
 No single mechanism closes the chain today. The missing piece is the link from licence to domain.
 QWAC, seal and vLEI close it cryptographically; the registers alone do not.
 
-## Decision: layered verification
+## Today: layered verification
 
 The Fondsgesellschaft publishes every proof that is cheap today and designs for the wallet as the
 anchor the customer can see.
@@ -53,8 +56,34 @@ Rules that follow:
   page), not through agent tools. An honest provider never asks the agent for an ID document.
   This makes a look-alike that asks for it recognisable.
 
-What would overturn this: a common trust registry for agent endpoints of financial institutions
-(for example operated by supervisors or by the EUDI ecosystem) would replace layers 2 and 3.
+## Assumed development until 2030
+
+Assumption: the register of relying parties of the EUDI ecosystem becomes the common trust anchor
+for agent endpoints as well.
+
+| Today | Assumed for 2030 |
+| --- | --- |
+| Every regulated provider must register as relying party to talk to wallets, with legal identity and intended use, and receives a certificate | Unchanged; this already exists |
+| The certificate is used only towards the wallet | The provider signs its agent-facing profile with the same certificate |
+| Licence data sits in separate registers without link to domains or keys | The registration references the supervisory licence, or supervisors publish registers that machines can read |
+| Agent software checks none of this | Agent frameworks verify provider profiles against the same trust list the wallets use |
+
+Result: one check replaces layers 2 and 3. Agent and customer rely on the same anchor, and the
+customer sees in the wallet the same provider the agent verified.
+
+Why this assumption is plausible: it needs no new institution. Registration, certificates and
+trust lists are being built for the wallet anyway; the step is to reuse them for a second purpose.
+
+Alternatives that could take this role instead:
+
+| Alternative | Weakness |
+| --- | --- |
+| Profiles signed with a verifiable LEI | Separate ecosystem with low adoption |
+| A registry run by the supervisors | Supervisors do not operate technical infrastructure of this kind today |
+| Verified directories of the assistant vendors | Creates a gatekeeper between provider and customer |
+
+The decision to rely on layered verification today and on this anchor in the target picture is
+overturned if one of the alternatives becomes the standard first.
 
 ## Attack considered: look-alike provider
 
@@ -68,17 +97,16 @@ domain, hoping agents send customer data there.
 
 ## Prototype
 
-| Real mechanism | Stand-in in the prototype |
+The prototype implements the assumed state of 2030.
+
+| Assumed mechanism | Stand-in in the prototype |
 | --- | --- |
-| Qualified seal, QWAC, vLEI | Provider profile signed with an Ed25519 key (JWS) |
-| GLEIF, ESMA register and the licence-to-key binding | One mock trust registry: LEI → name, licence status, domain, public key |
-| EUDI relying-party registration | Mock wallet shows the provider name from the trust registry before approval |
+| Relying-party register with licence reference | Mock trust registry: LEI → name, licence status, domain, public key |
+| Profile signed with the registered certificate | Provider profile signed with an Ed25519 key (JWS) |
+| Wallet shows the registered relying party | Mock wallet shows the provider name from the trust registry on the approval screen |
 
 The customer agent verifies the profile before it starts the session that handles personal data.
 A look-alike service with a copied profile and a foreign key fails this check in the demo.
-
-The mock registry merges several real mechanisms into one. That is a simplification of the
-prototype and is stated as such.
 
 ## Open points
 
