@@ -83,8 +83,10 @@ Observations:
 
 The technical design stays neutral towards these options:
 
-- A case carries a reference to a partner bank, which every option except A needs.
-- The advisor hand-off creates a lead for that bank.
+- A case has a field for the partner bank, which every option except A needs. The prototype
+  leaves it empty: assigning a customer to a bank needs the partner data of the client.
+- The advisor hand-off would create a lead for that bank; it is an outcome of the policy engine
+  that nothing produces yet, see [05](05-human-intervention.md).
 - There is no payment flow to agent providers; adding one would not change the architecture.
 
 ## Sources

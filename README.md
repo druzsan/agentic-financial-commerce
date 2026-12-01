@@ -50,7 +50,7 @@ What the work assumes: [assumptions](docs/assumptions.md).
 | 1 | The customer asks the agent to compare depots for a savings plan | The agent finds three providers, verifies them, reads their offers and renders a cost comparison and a simulation from their data. No personal data is involved |
 | 2 | The customer issues a mandate with a budget; the agent opens a depot and buys a fund | Identity data and declarations come from the wallet; the provider checks every action against the mandate |
 | 3 | Something needs a human | An order above the budget returns to the customer; a hit in the screening goes to the back office; a warning must be acknowledged by the customer |
-| 4 | Something is wrong | An altered mandate, a skipped step, contradicting data and a look-alike provider are detected and rejected |
+| 4 | Something is wrong | An altered or revoked mandate, a skipped step, a reused approval and a look-alike provider are detected and rejected |
 
 The three providers are fictional: Blau Invest and Rot Invest are fund companies with own managed
 funds and partner banks, Grau Broker offers index products only. All figures are synthetic.

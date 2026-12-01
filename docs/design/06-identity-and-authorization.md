@@ -277,8 +277,8 @@ supervisors publish own rules for agent-originated transactions.
   requests and notifications.
 - The gateway verifies mandate signature, agent key, scope, budget and revocation status; for
   confirmations content hash, one-time value and expiry.
-- Manipulation cases: altered mandate, order above the budget, confirmation reused for a changed
-  order, data contradicting the identity.
+- Manipulation cases: altered, copied, expired or revoked mandate, mandate of another customer,
+  replayed agent proof, confirmation reused or presented for a changed order.
 
 ## Sources
 

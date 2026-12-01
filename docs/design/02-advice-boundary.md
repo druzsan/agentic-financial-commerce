@@ -128,7 +128,9 @@ assumption.
 - The provider side implements placement A only.
 - The demo agent may propose, see the section on the customer agent above (placement B, outside
   the provider's responsibility).
-- Tool `request_advice` returns a structured hand-off (partner bank, contact options, reference).
+- The hand-off to an advisor is defined as a policy outcome (`ADVISOR_HANDOFF`). No rule and no
+  tool produces it yet: the public tools take no personal circumstances, so there is nothing
+  an agent could ask a recommendation with.
 - Angemessenheit is checked per product class; a negative result leads to the warning step-up C7
   in [05](05-human-intervention.md).
 

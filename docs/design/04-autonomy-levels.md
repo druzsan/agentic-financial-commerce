@@ -99,12 +99,16 @@ What the Fondsgesellschaft contributes:
 
 ## Prototype
 
-- Customer agent in two phases:
-  1. **Research session:** public tools of all providers; no customer data in context.
-  2. **Transaction session:** new context, only the verified provider's transactional tools and
-     the mandate, no other tools. Returns a short structured result.
-- Identity data, customer profile and confirmations go from the mock wallet to the gateway; the
-  agent sees references and status only.
+- S1: the agent verifies every listed endpoint against the trust register before it uses
+  anything from it.
+- S2: public and transactional tools are separate connections. The transactional one is opened
+  only to the provider the customer chose, and only for the duration of one action.
+- S4: identity data, customer profile and confirmations go from the mock wallet to the gateway;
+  the agent sees references and status only. Mandate and agent key are attached to requests
+  below the language model, which never sees them.
+- S5: mandates and approvals are given in the wallet view, not in the chat.
+- S3 is not built. One conversation covers research and transactions; because of S4 it contains
+  no personal data that a fresh context would have to protect.
 
 ## Open points
 

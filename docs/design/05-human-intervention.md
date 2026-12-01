@@ -68,12 +68,12 @@ In the target design a mandate signed by the customer covers C1–C6 within its 
 | ID | Trigger | Outcome | Prototype |
 | --- | --- | --- | --- |
 | P1 | PEP hit in screening | `MANUAL_REVIEW` (enhanced due diligence, senior approval) | yes |
-| P2 | Possible sanctions match | `MANUAL_REVIEW`, no further processing | no (same mechanics as P1) |
-| P3 | US person / US tax residency | `REJECT` in the agent channel | yes (rule only) |
-| P4 | Tax residency outside Germany | `MANUAL_REVIEW` | no |
-| P5 | Agent-supplied data contradicts verified identity data | Verified data wins; repeated mismatch flags the agent | yes |
-| P6 | Minor (Junior-Depot, two legal guardians) | `REJECT`, pointer to branch | rule only |
-| P7 | Acting for a third party (wirtschaftlich Berechtigter differs) | `MANUAL_REVIEW` | no |
+| P2 | Possible sanctions match | `MANUAL_REVIEW`, no further processing | rule only (the screening mock reports no match) |
+| P3 | US person / US tax residency | `REJECT` in the agent channel | yes |
+| P4 | Tax residency outside Germany | `MANUAL_REVIEW` | rule only |
+| P5 | Agent-supplied data contradicts verified identity data | Verified data wins; repeated mismatch flags the agent | not needed: under a mandate the agent supplies no data, see below |
+| P6 | Minor (Junior-Depot, two legal guardians) | `REJECT`, pointer to branch | yes |
+| P7 | Acting for a third party (wirtschaftlich Berechtigter differs) | `MANUAL_REVIEW` | rule only |
 | P8 | Order size implausible against declared finances | `MANUAL_REVIEW` | no |
 | P9 | Anomalous agent behaviour: skipped steps, altered mandate, replayed or forged confirmations, high velocity | `REJECT`, security event | yes |
 
@@ -81,14 +81,20 @@ In the target design a mandate signed by the customer covers C1–C6 within its 
 
 | ID | Trigger | Outcome | Prototype |
 | --- | --- | --- | --- |
-| A1 | Agent or customer asks for a personal recommendation | `ADVISOR_HANDOFF` with lead for the partner bank | yes (response only) |
+| A1 | Agent or customer asks for a personal recommendation | `ADVISOR_HANDOFF` with lead for the partner bank | outcome defined, nothing produces it |
 | A2 | Product is only sold with advice | `ADVISOR_HANDOFF` | no |
 
 ## Selected for the prototype
 
 - Customer side: C1–C5 covered by a mandate on the happy path; C7 and C8 as visible escalations.
-- Provider side: P1 as back-office escalation, P5 and P9 as manipulation cases, P3/P6 as plain rules.
-- Advisor: A1 as a structured response without a real advisor workflow.
+- Provider side: P1 as back-office escalation, P9 as manipulation cases, P3 and P6 as rejections;
+  P2, P4 and P7 exist as rules without a persona that triggers them.
+- Advisor: the outcome exists in the policy engine; no rule or tool leads to it.
+
+P5 belongs to a process in which the agent prefills data. Under a mandate the provider takes
+identity data and declarations from the wallet only, so there is nothing an agent could
+contradict. What remains is checked: data released by the wallet must belong to the customer
+of the mandate.
 
 The other rows stay in the catalogue; they need no new mechanism, only more rules.
 

@@ -16,13 +16,13 @@ provider side.
 | Agent gateway core (cases, orders, policy, mandates, audit) | Real | The actual subject of the prototype |
 | MCP adapter | Real | One adapter proves the adapter idea |
 | PostgreSQL | Real | See [08](08-provider-architecture.md) |
-| Customer agent | Real, small | PydanticAI; OpenAI model or scripted model |
+| Customer agent | Real, small | PydanticAI with an OpenAI model; without a key, keywords instead of a model |
 | EUDI Wallet: identity data, customer profile, mandate, approvals | Mock | Scripted personas; behaves as assumed for 2030, see [06](06-identity-and-authorization.md) |
 | Trust register | Mock | Lets the agent verify the provider, see [07](07-provider-trust.md) |
 | Directory | Mock | Where the agent finds providers; untrusted, contains the look-alike |
 | PEP and sanctions screening | Mock | Scripted hits per persona |
 | Depot / core banking system | Mock | Returns depot number, executes orders |
-| User interface | Minimal | Four views, see below |
+| User interface | Minimal | Five views, see below |
 
 No LLM runs on the provider side.
 
@@ -89,7 +89,7 @@ simulation result is labelled as demo data.
 | 1 | "Vergleiche Depots für einen Sparplan" | Discovery, provider verification, machine-readable offers, simulation rendered by the agent; no personal data |
 | 2 | Mandate, then "Eröffne das Depot und kaufe Fonds X" | Customer sets limits once in the wallet; the agent opens the depot and buys without further interaction |
 | 3 | Escalation | Order above the budget and a sale outside the mandate go back to the customer; PEP hit goes to the back office; Angemessenheit warning goes to the customer |
-| 4 | Manipulation | Altered mandate, skipped step, data contradicting the verified identity, look-alike provider |
+| 4 | Manipulation | Altered or revoked mandate, skipped step, approval reused for a changed order, look-alike provider |
 
 In scenario 2 the agent may propose a provider and a product on the basis of the provider data.
 It acts only after the customer agreed in the chat. The legal side of such proposals is covered
@@ -103,6 +103,7 @@ in [02](02-advice-boundary.md) and is not a subject of the demo.
 | Bernd | Flagged as PEP by the screening mock: back-office review |
 | Clara | No experience with the chosen product class: Angemessenheit warning |
 | Dana | US tax residency: rejected in the agent channel |
+| Emil | A minor: rejected in the agent channel |
 
 ## Language
 
@@ -130,7 +131,7 @@ One small web application with five views:
 | Language | Python 3.12, fully typed, strict type checking |
 | Provider API | FastAPI |
 | Agent protocol | MCP over Streamable HTTP, official Python SDK |
-| Customer agent | PydanticAI; OpenAI model for the live demo, scripted model for a deterministic run |
+| Customer agent | PydanticAI; an OpenAI model for free language, keywords without a key, a fixed script for a deterministic run |
 | Persistence | PostgreSQL, SQLAlchemy 2 (async) |
 | UI | TypeScript, Vite, React |
 | Tooling | uv and pnpm via asdf, ruff, pytest |
@@ -202,7 +203,3 @@ A ready-made "buy this product for this amount" would read as a personal recomme
 - Advice by the provider, see [02](02-advice-boundary.md).
 - Authentication of back-office users.
 - Production hardening, high availability.
-
-## Open points
-
-- Live LLM versus scripted run in the demo is decided after the first complete run.
