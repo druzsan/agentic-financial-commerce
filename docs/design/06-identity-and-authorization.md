@@ -207,6 +207,12 @@ declared once by the customer and reused, instead of being typed in by an agent.
 | Contract | The mandate is the customer's signed declaration that the agent may conclude a depot contract of this kind. The provider keeps it as proof |
 | Orders | Covered up to the budget; the provider keeps count |
 
+### Limit of a budget in a mandate
+
+A provider can only count what happens at this provider. A budget across several providers
+needs a counter on the customer's side, in the wallet or in the agent. In this design the budget
+of a mandate is enforced per provider; the customer agent keeps the overall view.
+
 ### Never covered by a mandate
 
 - Issuing or extending a mandate.
