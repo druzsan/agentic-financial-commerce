@@ -41,7 +41,51 @@ The steps are the same everywhere; providers differ in order, channel and how mu
 | 10 | Activation of online access | Separate activation | Code by letter or by a 1-cent transfer (Union) | IT security | Customer |
 | 11 | First order or savings plan | Order in online banking or with the advisor | Product, amount; cost information; direct debit from the reference account | WpHG, payment law | Customer |
 
-## Evidence by provider
+## Walk-through of one provider: DekaBank Depot, opened online through a Sparkasse
+
+Taken from the provider's own documents (pre-contractual information 06.2026, information on the
+institution 2026) and the Sparkasse pages.
+
+```mermaid
+flowchart LR
+    A[deka.de:<br/>Depot eröffnen] --> B[Sparkasse search]
+    B --> C{Online banking<br/>at a Sparkasse?}
+    C -- no --> D[Branch or<br/>activate online banking first]
+    C -- yes --> E[Application form<br/>in online banking]
+    E --> F[Identification in a<br/>separate app: eID or video]
+    F --> G[Confirm by TAN]
+    G --> H[DekaBank opens depot,<br/>depot number]
+    H --> I[Contract documents<br/>in the electronic mailbox]
+    I --> J[First order:<br/>appropriateness check,<br/>direct debit]
+```
+
+| # | Step | What the documents say |
+| --- | --- | --- |
+| 1 | Entry | The fund company's website leads to a Sparkasse search. The depot is opened "über die Internet-Filiale der jeweiligen Sparkasse" |
+| 2 | Prerequisite | Online opening only "mit freigeschaltetem Sparkassen Online-Banking" |
+| 3 | Application | The customer fills in the form and confirms the entered data before sending |
+| 4 | Identification | eID in the app of an identification provider (ID card and PIN, fully automatic, around the clock) or video call in another app (ID card or passport) |
+| 5 | Confirmation | "Bestätigen Sie Ihren Auftrag mit Eingabe einer TAN" |
+| 6 | Contract | The application is the customer's binding offer. The contract is concluded when DekaBank opens the depot "nach erfolgter Identifizierung" |
+| 7 | Result | "Sie erhalten sofort die Depotnummer"; contract documents in the electronic mailbox |
+| 8 | Intermediary | The Sparkasse named in the application is the intermediary of the depot |
+| 9 | Withdrawal | 14 days for a depot contract concluded at a distance. No right of withdrawal for single purchases and sales, because prices fluctuate |
+| 10 | Orders | Online through deka.de or the Sparkasse platform, without advice. DekaBank checks knowledge and experience; if the product is not appropriate, it informs the customer, who may still order |
+| 11 | Payment | Direct debit from the customer's reference account |
+| 12 | Reporting | A statement for every executed transaction; for savings plans at least every half year |
+| 13 | Records | Electronic communication on orders is recorded and kept for at least five years. This also applies when an authorised representative acts for the customer |
+
+Two observations (own assessment):
+
+- The customer receives a large amount of text: four pages of pre-contractual information and
+  twenty pages of information on the institution, plus terms, price list and the inducement
+  disclosure. This is written for a human who will hardly read it, and it is exactly what an
+  agent can read completely.
+- The legal structure already fits an agent-prepared process: the application is an offer, the
+  provider accepts after its checks. And the terms already know a representative acting for the
+  customer, today a person.
+
+## Comparison across providers
 
 | | Union Investment | Deka (via Sparkasse) | ING | Scalable Capital | Trade Republic |
 | --- | --- | --- | --- | --- | --- |
@@ -75,7 +119,7 @@ The steps are the same everywhere; providers differ in order, channel and how mu
 | Tax (§ 154 AO, CRS, FATCA) | Know who may dispose of the depot; collect tax ID and tax residency | Step 3 |
 | Investor protection (WpHG) | Appropriateness or suitability check, cost information before the transaction, disclosure of inducements, record keeping | Steps 6, 7, 11 |
 | Product information (PRIIPs) | Basisinformationsblatt before the transaction | Step 7 |
-| Consumer law | Information for distance contracts, right of withdrawal (to verify) | Steps 7, 8 |
+| Consumer law | Information for distance contracts; 14 days right of withdrawal for the depot contract, none for single fund transactions | Steps 7, 8 |
 | Fund law (KAGB) | Conduct rules of the WpHG apply to ancillary services of a fund company | Steps 6, 7, 11 |
 | Data protection (DSGVO) | Purpose limitation and minimisation of personal data | All steps |
 | IT security (DORA) | Secure authentication, control of third-party ICT providers | Steps 5, 10 |
@@ -128,8 +172,9 @@ These four gaps are the subject of the target concept, see [03](design/03-agent-
 - Union Investment, depot for children: https://kidstarter.union-investment.de/
 - DekaBank Depot terms (01.26): https://www.deka.de/mms/DekaBank_Depot_AGB.pdf
 - DekaBank Depot, inducements: https://mmscache.deka.de/1-632_DekaBank_Depot_Zuwendungen.pdf
-- DekaBank Depot, consumer information for online opening: https://mmscache.deka.de/Merkblatt_Verbraucherinformation_fuer_mediale_Depoteroeffnung.pdf
+- DekaBank Depot, pre-contractual information for distance contracts: https://mmscache.deka.de/Merkblatt_Verbraucherinformation_fuer_mediale_Depoteroeffnung.pdf
 - DekaBank Depot, information on the institution: https://mmscache.deka.de/DekaBank_Depot_Institutsinfo.pdf
+- Berliner Sparkasse on the DekaBank Depot: https://www.berliner-sparkasse.de/de/home/privatkunden/deka-investments/dekabank-depot.html
 - Deka, open a depot: https://www.deka.de/privatkunden/dekabank-depot/depot-eroeffnen
 - Deka, frequent questions: https://www.deka.de/privatkunden/service-und-wissen/online-services/haeufige-fragen
 - Sparkasse on the DekaBank Depot: https://www.sparkasse.de/pk/produkte/sparen-und-anlegen/geld-anlegen/depot/deka-bank-depot.html
