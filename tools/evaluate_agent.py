@@ -3,7 +3,8 @@
 Asks the running agent a set of German questions and checks what it shows: a question about
 managed funds must leave out brokers and index products, a question about index funds must
 show no managed funds, a question about one provider or one product must show nothing else,
-and the agent must not act unless it is asked to.
+charts must appear only for providers that offer a simulation, the agent must propose the
+provider whose figures it can check, and it must not act unless it is asked to.
 
 Needs the running prototype with a language model configured:
 
@@ -22,6 +23,8 @@ AGENT = "http://localhost:8200/agent"
 CUSTOMER = "anna"
 FUND_COMPANIES = ["Blau Invest", "Rot Invest"]
 EVERYONE = [*FUND_COMPANIES, "Grau Broker"]
+SIMULATING = ["Blau Invest", "Grau Broker"]
+"""The providers that offer the portfolio simulation; Rot Invest publishes conditions only."""
 
 type Shape = tuple[list[str], list[str], list[list[tuple[str, str]]]]
 """Providers in the table, products in the table, and the lines of each chart."""
@@ -45,6 +48,10 @@ def ask(chat: str, text: str) -> dict[str, Any]:
         "POST", f"/customers/{CUSTOMER}/chats/{chat}/messages", {"text": text}
     )
     return reply
+
+
+def said(reply: dict[str, Any]) -> str:
+    return " ".join(block["text"] for block in reply["blocks"] if block["type"] == "text")
 
 
 def shape(reply: dict[str, Any]) -> Shape | None:
@@ -83,11 +90,11 @@ def everything(found: Shape) -> bool:
     return found[0] == EVERYONE and len(found[2]) == 2
 
 
-def managed_funds_of_rot(found: Shape) -> bool:
+def managed_funds_of_blau(found: Shape) -> bool:
     """Several products in one depot."""
     providers, products, charts = found
     return (
-        providers == ["Rot Invest"]
+        providers == ["Blau Invest"]
         and len(products) == 3
         and not any("MSCI" in product for product in products)
         and len(charts) == 1
@@ -95,14 +102,24 @@ def managed_funds_of_rot(found: Shape) -> bool:
     )
 
 
+def conditions_of_rot_only(found: Shape) -> bool:
+    """A provider without simulation: its products in the table, no chart."""
+    providers, products, charts = found
+    return (
+        providers == ["Rot Invest"]
+        and len(products) == 3
+        and not any("MSCI" in product for product in products)
+        and charts == []
+    )
+
+
 def one_product_everywhere(found: Shape) -> bool:
-    """One product in several depots."""
+    """One product in several depots: all in the table, a line for each that simulates."""
     providers, products, charts = found
     return (
         providers == EVERYONE
         and products == ["Indexa MSCI World UCITS ETF"]
-        and len(charts) == 1
-        and len(charts[0]) == 3
+        and charts == [[(name, "Indexa MSCI World UCITS ETF") for name in SIMULATING]]
     )
 
 
@@ -117,11 +134,9 @@ def one_index_in_one_depot(found: Shape) -> bool:
 
 
 def two_funds_in_two_depots(found: Shape) -> bool:
-    """Different products in different depots."""
+    """Different products in different depots: both in the table, a line where one is offered."""
     providers, _, charts = found
-    return providers == FUND_COMPANIES and charts == [
-        [("Blau Invest", "BlauGlobal"), ("Rot Invest", "Rot-Weltchampions")]
-    ]
+    return providers == FUND_COMPANIES and charts == [[("Blau Invest", "BlauGlobal")]]
 
 
 def two_depots_only(found: Shape) -> bool:
@@ -136,8 +151,9 @@ QUESTIONS: list[tuple[str, Callable[[Shape], bool]]] = [
     ("Wo kann ich günstig in einen ETF auf den MSCI World sparen?", index_only),
     ("Welcher Anbieter ist für Indexfonds am billigsten?", index_only),
     ("Vergleiche bitte alle Depots miteinander.", everything),
-    ("Vergleiche alle gemanagte Fonds vom Rot Invest", managed_funds_of_rot),
-    ("Was für eigene Fonds hat Rot Invest?", managed_funds_of_rot),
+    ("Vergleiche alle gemanagten Fonds von Blau Invest", managed_funds_of_blau),
+    ("Vergleiche alle gemanagte Fonds vom Rot Invest", conditions_of_rot_only),
+    ("Was für eigene Fonds hat Rot Invest?", conditions_of_rot_only),
     ("Vergleiche den Indexa MSCI World ETF in allen Depots", one_product_everywhere),
     ("Welche ETFs auf den MSCI World gibt es bei Blau Invest?", one_index_in_one_depot),
     ("Vergleiche BlauGlobal mit Rot-Weltchampions", two_funds_in_two_depots),
@@ -158,9 +174,14 @@ def main() -> int:
         results.append((found is not None and expected(found), question))
 
     chat = new_chat()
-    ask(chat, "Welche Anbieter haben gemanagte Fonds im Angebot?")
-    answer = ask(chat, "Erzähl mir etwas über Rot Invest.")
-    text = " ".join(block["text"] for block in answer["blocks"] if block["type"] == "text")
+    answer = ask(chat, "Welche Anbieter haben gemanagte Fonds im Angebot?")
+    results.append(
+        (
+            answer["proposed"] == "Blau Invest" and "Blau Invest" in said(answer),
+            "proposes the provider whose figures it can check",
+        )
+    )
+    text = said(ask(chat, "Erzähl mir etwas über Rot Invest."))
     results.append(("1918" in text or "5,5" in text, "quotes the provider's own description"))
     answer = ask(chat, "Klingt gut, danke.")
     acted = any(block["type"] in ("case", "order") for block in answer["blocks"])
