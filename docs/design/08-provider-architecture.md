@@ -169,6 +169,46 @@ or compliance requires executable process models in BPMN (then Camunda 8).
 The prototype does not run Temporal. Its process is linear with few states, so an explicit state
 machine is easier to read. It sits behind the same interface a Temporal workflow would implement.
 
+### How the process would read in Temporal
+
+An illustrative sketch, not executed in this repository. It shows the point of the decision: the
+whole process is one function, and waiting for a person is one line.
+
+```python
+@workflow.defn
+class OnboardingWorkflow:
+    def __init__(self) -> None:
+        self.review: ReviewDecision | None = None
+
+    @workflow.signal
+    def review_decided(self, decision: ReviewDecision) -> None:
+        self.review = decision  # sent by the back office
+
+    @workflow.run
+    async def run(self, case_id: str) -> CaseStatus:
+        customer = await workflow.execute_activity(
+            request_customer_data, case_id, start_to_close_timeout=timedelta(minutes=5)
+        )
+        decision = await workflow.execute_activity(
+            screen_and_evaluate, customer, start_to_close_timeout=timedelta(minutes=1)
+        )
+        if decision.outcome is Outcome.REJECT:
+            return CaseStatus.REJECTED
+        if decision.outcome is Outcome.MANUAL_REVIEW:
+            # Sleeps here for days if necessary and survives restarts of the service.
+            await workflow.wait_condition(lambda: self.review is not None, timeout=timedelta(days=10))
+            if not self.review.approved:
+                return CaseStatus.REJECTED
+        await workflow.execute_activity(
+            open_depot, case_id, start_to_close_timeout=timedelta(minutes=5)
+        )
+        return CaseStatus.OPENED
+```
+
+Each `execute_activity` is a call to the outside world that Temporal retries on failure. The
+state machine of the prototype expresses the same steps as a table of allowed transitions and
+stores the current state in PostgreSQL.
+
 ## Security
 
 | Concern | Measure |
