@@ -2,7 +2,8 @@
 
 Asks the running agent a set of German questions and checks what it shows: a question about
 managed funds must leave out brokers and index products, a question about index funds must
-show no managed funds, and the agent must not act unless it is asked to.
+show no managed funds, a question about one provider or one product must show nothing else,
+and the agent must not act unless it is asked to.
 
 Needs the running prototype with a language model configured:
 
@@ -22,8 +23,8 @@ CUSTOMER = "anna"
 FUND_COMPANIES = ["Blau Invest", "Rot Invest"]
 EVERYONE = [*FUND_COMPANIES, "Grau Broker"]
 
-type Shape = tuple[list[str], list[str], int]
-"""Providers in the comparison, products in it, number of simulations."""
+type Shape = tuple[list[str], list[str], list[list[tuple[str, str]]]]
+"""Providers in the table, products in the table, and the lines of each chart."""
 
 
 def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
@@ -52,24 +53,80 @@ def shape(reply: dict[str, Any]) -> Shape | None:
         return None
     providers = [provider["name"] for provider in table["providers"]]
     products = sorted({c["name"] for row in table["rows"] for cells in row["cells"] for c in cells})
-    simulations = sum(block["type"] == "simulation" for block in reply["blocks"])
-    return providers, products, simulations
+    charts = [
+        [(entry["provider"], entry["product"]) for entry in block["entries"]]
+        for block in reply["blocks"]
+        if block["type"] == "simulation"
+    ]
+    return providers, products, charts
 
 
 def managed_only(found: Shape) -> bool:
-    providers, products, simulations = found
+    providers, products, charts = found
     return (
-        providers == FUND_COMPANIES and not any("MSCI" in p for p in products) and simulations == 1
+        providers == FUND_COMPANIES
+        and not any("MSCI" in product for product in products)
+        and len(charts) == 1
     )
 
 
 def index_only(found: Shape) -> bool:
-    providers, products, simulations = found
-    return providers == EVERYONE and all("MSCI" in p for p in products) and simulations == 1
+    providers, products, charts = found
+    return (
+        providers == EVERYONE
+        and all("MSCI" in product for product in products)
+        and len(charts) == 1
+    )
 
 
 def everything(found: Shape) -> bool:
-    return found[0] == EVERYONE and found[2] == 2
+    return found[0] == EVERYONE and len(found[2]) == 2
+
+
+def managed_funds_of_rot(found: Shape) -> bool:
+    """Several products in one depot."""
+    providers, products, charts = found
+    return (
+        providers == ["Rot Invest"]
+        and len(products) == 3
+        and not any("MSCI" in product for product in products)
+        and len(charts) == 1
+        and len(charts[0]) == 3
+    )
+
+
+def one_product_everywhere(found: Shape) -> bool:
+    """One product in several depots."""
+    providers, products, charts = found
+    return (
+        providers == EVERYONE
+        and products == ["Indexa MSCI World UCITS ETF"]
+        and len(charts) == 1
+        and len(charts[0]) == 3
+    )
+
+
+def one_index_in_one_depot(found: Shape) -> bool:
+    """Products of several issuers in one depot."""
+    providers, products, charts = found
+    return (
+        providers == ["Blau Invest"]
+        and products == ["Indexa MSCI World UCITS ETF", "Trackwell MSCI World UCITS ETF"]
+        and len(charts) == 1
+    )
+
+
+def two_funds_in_two_depots(found: Shape) -> bool:
+    """Different products in different depots."""
+    providers, _, charts = found
+    return providers == FUND_COMPANIES and charts == [
+        [("Blau Invest", "BlauGlobal"), ("Rot Invest", "Rot-Weltchampions")]
+    ]
+
+
+def two_depots_only(found: Shape) -> bool:
+    providers, products, _ = found
+    return providers == ["Blau Invest", "Grau Broker"] and all("MSCI" in p for p in products)
 
 
 QUESTIONS: list[tuple[str, Callable[[Shape], bool]]] = [
@@ -79,6 +136,12 @@ QUESTIONS: list[tuple[str, Callable[[Shape], bool]]] = [
     ("Wo kann ich günstig in einen ETF auf den MSCI World sparen?", index_only),
     ("Welcher Anbieter ist für Indexfonds am billigsten?", index_only),
     ("Vergleiche bitte alle Depots miteinander.", everything),
+    ("Vergleiche alle gemanagte Fonds vom Rot Invest", managed_funds_of_rot),
+    ("Was für eigene Fonds hat Rot Invest?", managed_funds_of_rot),
+    ("Vergleiche den Indexa MSCI World ETF in allen Depots", one_product_everywhere),
+    ("Welche ETFs auf den MSCI World gibt es bei Blau Invest?", one_index_in_one_depot),
+    ("Vergleiche BlauGlobal mit Rot-Weltchampions", two_funds_in_two_depots),
+    ("Ich schwanke zwischen Blau Invest und Grau Broker für ETFs.", two_depots_only),
 ]
 
 
