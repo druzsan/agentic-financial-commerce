@@ -102,7 +102,7 @@ flowchart TB
 | Edge | TLS, WAF, caching of public content, rate limits per agent identity | Buy (cloud service) |
 | Protocol adapters | Translate one agent protocol to core commands and back | Build (small) |
 | Discovery and offer service | Signed provider profile, products, fees, documents, performance data, simulations | Build |
-| Onboarding orchestration | Long-running case: steps, waiting for humans, timeouts, resumption | Build on a bought workflow engine |
+| Onboarding orchestration | Long-running case: steps, waiting for humans, timeouts, resumption | Build on Temporal |
 | Order service | Order preparation, cost disclosure, confirmation, execution | Build |
 | Policy engine | Decides `ALLOW`, step-up, review, hand-off, reject; versioned rules | Build rules, buy engine |
 | Consent and mandate service | Stores what the customer authorised, checks every agent action against it | Build |
@@ -128,7 +128,7 @@ The public and the transactional surface behave differently and are separated on
 | Option | Strength | Weakness | Fit |
 | --- | --- | --- | --- |
 | **PostgreSQL** as system of record | ACID, mature, managed everywhere, JSONB for flexible payloads | Workflow logic stays in application code | Prototype and target |
-| **Durable workflow engine** (Temporal, Camunda 8, Azure Durable Functions) | Long-running cases, timers, retries, resumption after failure | New platform to operate or license | Target |
+| **Durable workflow engine** (Temporal) | Long-running cases, timers, retries, resumption after failure | New platform to operate | Target |
 | **Event sourcing** (append-only log plus projections) | Audit trail is the data model | More complex to query and to evolve | Target, for audit only |
 | **Document database** (Cosmos DB, MongoDB) | Horizontal scale, schema freedom | Weaker transactions; scale not needed for onboarding volumes | Not chosen |
 | **Immutable object storage** (WORM) | Legally robust retention of signed documents | Storage only | Target, for evidence |
@@ -138,14 +138,36 @@ Proposal for the prototype: PostgreSQL with a `cases` table for current state an
 hash-chained `audit_events` table. The orchestration is an explicit state machine behind an
 interface, so a workflow engine can replace it without touching the core rules.
 
-Open for the target architecture: workflow engine choice.
+## Workflow engine
 
-| | Camunda 8 | Temporal | Azure Durable Functions |
-| --- | --- | --- | --- |
-| Model | BPMN and DMN diagrams | Code | Code |
-| Readable for Fachbereich and audit | Yes | No | No |
-| Presence in German financial services | High | Growing | Tied to Azure |
-| Lock-in | Commercial licence | Open source, optional cloud | Azure only |
+An onboarding case lives for hours or days: it waits for the customer and for the back office,
+approvals expire, external calls fail and are retried, and a service may restart in between.
+A workflow engine stores every step, resumes after a failure and handles timers and retries.
+
+| | State machine in own code | Temporal | Camunda 8 | Azure Durable Functions |
+| --- | --- | --- | --- | --- |
+| Process is described as | Status column and transition table | A function in Python | BPMN diagram, rules in DMN tables | A function in code |
+| Timers, retries, resumption | Written by hand | Built in | Built in | Built in |
+| Readable for Fachbereich and audit | No | No | Yes | No |
+| Human tasks | Own tables | Own tables plus signals | Built-in task list | Own tables |
+| Licence and lock-in | None | Open source; self-hosted or as a service | Commercial licence for production | Azure only |
+| Fit to the Python stack | Native | Official Python SDK | Workers in any language, modelling in a second tool | Python supported |
+
+**Decision: Temporal for the target architecture.**
+
+- The process stays code in the same language as the core, testable like any other code.
+- Waiting for a human for days is a single line in the workflow, not a scheduler.
+- Open source without licence cost; can run on the same container platform.
+
+The weakness is that compliance cannot read a Python function. Countermeasures: the process is
+documented as a diagram next to the code, the policy rules are data with a legal basis per rule,
+and the audit trail shows every case in readable form.
+
+What would overturn this: the client already operates a workflow engine (then that one is used),
+or compliance requires executable process models in BPMN (then Camunda 8).
+
+The prototype does not run Temporal. Its process is linear with few states, so an explicit state
+machine is easier to read. It sits behind the same interface a Temporal workflow would implement.
 
 ## Security
 
@@ -168,8 +190,8 @@ The architecture should not be more complex than the first use case needs.
 | Needed from the start | Added when required |
 | --- | --- |
 | Edge with rate limits | Second and third protocol adapter |
-| One protocol adapter | Mandate support beyond confirmations |
-| Discovery and offer service | Workflow engine (the state machine is enough for the first linear process) |
+| One protocol adapter | Further mandate scopes, for example sales |
+| Discovery and offer service | Temporal (a state machine is enough for the first linear process) |
 | Onboarding and order logic with policy rules | Event streaming to other systems |
 | Step-up service | Shared platform features for partner banks |
 | Audit store | |
@@ -186,6 +208,7 @@ transactional surface is small and scales with the database.
 | Compute | Azure Container Apps (or AKS if the client already runs Kubernetes) |
 | Data | Azure Database for PostgreSQL Flexible Server, zone redundant |
 | Messaging | Azure Service Bus |
+| Workflow | Temporal, self-hosted on the container platform |
 | Keys and signing | Key Vault Managed HSM |
 | Evidence | Blob Storage with immutability policy |
 | Observability | Azure Monitor, Application Insights, OpenTelemetry |
