@@ -118,8 +118,11 @@ The prototype implements the assumed state of 2030.
 | Profile signed with the registered certificate | Provider profile signed with an Ed25519 key (JWS) |
 | Wallet shows the registered relying party | Mock wallet shows the provider name from the trust register in approvals and notifications |
 
-The customer agent verifies the profile before it starts the session that handles personal data.
-A look-alike service with a copied profile and a foreign key fails this check in the demo.
+The customer agent finds providers in a directory that anyone can be listed in, and verifies
+every listed endpoint before it uses anything from it. The demo contains a look-alike: the same
+software with a copy of Blau Invest's data, listed under a similar name. It fails the check
+because its profile is not signed with the registered key. An attacker who replays the genuine
+signed profile fails as well, because the address is not on the registered domain.
 
 ## Open points
 

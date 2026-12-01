@@ -135,7 +135,8 @@ The public and the transactional surface behave differently and are separated on
 | **Redis** | Nonces, rate limits, cache | Not durable | Target, auxiliary |
 
 Proposal for the prototype: PostgreSQL with a `cases` table for current state and an append-only,
-hash-chained `audit_events` table. The orchestration is an explicit state machine behind an
+hash-chained `audit_events` table. The schema is versioned with Alembic; every migration
+creates, drops or alters exactly one table, so each step is small and can be reverted alone. The orchestration is an explicit state machine behind an
 interface, so a workflow engine can replace it without touching the core rules.
 
 ## Workflow engine

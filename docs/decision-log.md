@@ -92,7 +92,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Options (persistence):** PostgreSQL · event sourcing · document database
 - **Options (workflow):** state machine in own code · Temporal · Camunda 8 · Azure Durable Functions
 - **Criteria:** scalability in a real system, auditability, effort in the prototype
-- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose; PostgreSQL with state table and append-only audit table. Workflow: Temporal in the target architecture (code-first, open source, fits the Python stack); the prototype keeps an explicit state machine behind the same interface
+- **Chosen:** Python, FastAPI, PydanticAI, React, Docker Compose; PostgreSQL with state table and append-only audit table, schema versioned with Alembic (one table per migration). Workflow: Temporal in the target architecture (code-first, open source, fits the Python stack); the prototype keeps an explicit state machine behind the same interface
 - **Rejected / can overturn:** SQLite (not a production path), document database (scale not needed), Camunda 8 (commercial licence, second modelling language), Durable Functions (Azure only). Overturned if the client already runs a workflow engine or if compliance requires processes modelled in BPMN
 - **Details:** [08](design/08-provider-architecture.md), [10](design/10-prototype-scope.md)
 

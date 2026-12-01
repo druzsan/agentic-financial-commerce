@@ -19,6 +19,7 @@ provider side.
 | Customer agent | Real, small | PydanticAI; OpenAI model or scripted model |
 | EUDI Wallet: identity data, customer profile, mandate, approvals | Mock | Scripted personas; behaves as assumed for 2030, see [06](06-identity-and-authorization.md) |
 | Trust register | Mock | Lets the agent verify the provider, see [07](07-provider-trust.md) |
+| Directory | Mock | Where the agent finds providers; untrusted, contains the look-alike |
 | PEP and sanctions screening | Mock | Scripted hits per persona |
 | Depot / core banking system | Mock | Returns depot number, executes orders |
 | User interface | Minimal | Four views, see below |
@@ -76,8 +77,9 @@ The catalogues overlap on purpose in two ways: the same index from different iss
 TER), and the same product at several providers (compare order and depot costs). Third-party
 products carry no extra depot fee.
 
-All prices, fees and time series are synthetic demo data and are labelled as such in every
-response.
+Fees are invented. Price series are derived from public chart data of real index products with
+added noise and are not the data of any real product, see `seed/prices/README.md`. Every
+simulation result is labelled as demo data.
 
 ## Scenarios
 
@@ -139,7 +141,7 @@ One small web application with four views:
 | `gateway-blau`, `gateway-rot`, `gateway-grau` | Agent gateway of the three fictional providers |
 | `lookalike` | Endpoint with an unverifiable identity |
 | `postgres` | Database |
-| `mocks` | Wallet, trust register, screening, depot system |
+| `mocks` | Wallet, trust register, directory, screening, depot system |
 | `agent` | Customer agent with a small API for the chat view |
 | `ui` | The four views |
 

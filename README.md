@@ -8,10 +8,10 @@ regulated financial products. This repository answers the question what a fund c
 build so that such agents can find it, trust it, open a depot and buy a fund, without breaking
 regulation and without bypassing the people who have to decide.
 
-**Status:** analysis and design are documented. One provider runs end to end in Docker Compose:
-gateway with MCP and PostgreSQL, mocked wallet and registers, and a scripted customer agent.
-Further providers with comparison and simulation, the user interface and the agent with a
-language model follow.
+**Status:** analysis and design are documented. Three providers and a look-alike run end to end
+in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, and a
+scripted customer agent that finds, verifies and compares the providers, opens a depot and
+buys. The user interface and the agent with a language model follow.
 
 ## Line of reasoning
 
@@ -67,7 +67,9 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | `src/gateway/app.py` | Where everything is wired together |
 | `src/mocks/` | Stand-ins: wallet, trust register, screening, depot system; scripted personas |
 | `src/customer_agent/` | The customer's side: provider verification, MCP client, scripted run |
-| `seed/` | What makes a gateway instance a specific provider |
+| `seed/` | What makes a gateway instance a specific provider: profile, depot model, products, prices |
+| `migrations/` | Database schema as Alembic migrations, one table per migration |
+| `tools/` | How the price files were prepared |
 | `tests/` | Rules, processes and end-to-end scenarios against the core |
 
 ## Reading the code
@@ -80,7 +82,8 @@ A good order to read the core:
 4. `src/gateway/application/onboarding.py` and `orders.py`: how a request is checked, decided and recorded.
 5. `tests/gateway/test_scenarios.py`: the scenarios, including the manipulation attempts.
 6. `src/gateway/adapters/mcp_tools.py`: the same use cases as tools for agents.
-7. `src/customer_agent/scripted.py`: the whole chain from the agent's point of view.
+7. `src/gateway/domain/simulation.py`: the portfolio simulation as one pure function.
+8. `src/customer_agent/scripted.py`: the whole chain from the agent's point of view.
 
 ## Running the prototype
 
@@ -91,24 +94,33 @@ docker compose up -d --build
 docker compose run --rm agent
 ```
 
-The second command runs the scripted agent for the customer Anna: mandate, verification of the
-provider, depot opening, a purchase inside the mandate and one above it that the customer
-approves in the wallet. Other customers take other paths:
+The second command runs the scripted agent for the customer Anna:
+
+1. It finds four listed providers, verifies them against the trust register and discards the
+   look-alike.
+2. It compares depot costs, comparable index products and the products only one provider has.
+3. It asks each provider to simulate the same savings plan and checks the signatures.
+4. With a mandate from the customer it opens a depot, buys inside the mandate, and places one
+   order above it that the customer approves in the wallet.
+
+A second argument chooses the provider; without it the agent's proposal is taken. Other
+customers take other paths:
 
 ```sh
-docker compose run --rm agent python -m customer_agent.scripted bernd   # review by the back office
-docker compose run --rm agent python -m customer_agent.scripted clara   # appropriateness warning
-docker compose run --rm agent python -m customer_agent.scripted dana    # rejected
+docker compose run --rm agent python -m customer_agent.scripted anna blau    # at Blau Invest
+docker compose run --rm agent python -m customer_agent.scripted bernd blau   # review by the back office
+docker compose run --rm agent python -m customer_agent.scripted clara        # appropriateness warning
+docker compose run --rm agent python -m customer_agent.scripted dana         # rejected
 ```
 
 What the provider side looks like while this runs:
 
 | Address | Content |
 | --- | --- |
-| http://localhost:8001/docs | REST interface of the gateway: wallet callbacks, back office, audit |
+| http://localhost:8001/docs | REST interface of the gateway of Blau Invest: wallet callbacks, back office, audit (Rot Invest: 8002, Grau Broker: 8003) |
 | http://localhost:8001/backoffice/cases?status=in_review | Cases waiting for the back office |
 | http://localhost:8001/audit/{case_id} | Audit trail of a case with the result of the chain check |
-| http://localhost:8100/docs | The mocks: wallet, trust register, screening, depot system |
+| http://localhost:8100/docs | The mocks: wallet, trust register, directory, screening, depot system |
 
 Agents reach the gateway through two MCP endpoints: `/public/mcp` without authority, and
 `/transactions/mcp`, where every request carries the mandate and a fresh agent proof in HTTP
@@ -124,7 +136,7 @@ uv run pytest
 uv run ruff check . && uv run mypy
 ```
 
-The storage adapters are tested against the PostgreSQL of Docker Compose:
+The storage adapters and the migrations are tested against the PostgreSQL of Docker Compose:
 
 ```sh
 docker compose up -d postgres

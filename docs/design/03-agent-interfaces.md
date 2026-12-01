@@ -97,7 +97,7 @@ Kept deliberately small:
 | --- | --- | --- |
 | Series | Per month: contributions, value | Line chart |
 | Costs | Totals split by type: depot fee, front load, order fees, product costs | Cost comparison table |
-| Summary | End value, sum of contributions, total costs, return per year | Headline figures |
+| Summary | Sum of contributions, end value, result after costs in euro and percent | Headline figures |
 | Provider | Name, colour, link to the product documents | Attribution of the curve and the figures |
 | Notices | Mandatory warnings and method in German | Shown with the chart |
 | Signature | Signature over the result | Proof that the figures come from the provider |
@@ -123,8 +123,8 @@ Why this shape:
 
 | Concern | Answer |
 | --- | --- |
-| **Comparability.** Every provider computes for itself | Same input and output schema, method and assumptions stated in the response. An agent can also fetch raw prices and fee tables and recompute |
-| **Trust.** A provider could flatter its figures | Responses are signed and reproducible from the published raw data |
+| **Comparability.** Every provider computes for itself | Same input and output schema, method and assumptions stated in the response. An agent compares the same product at every provider that offers it; with different products, the performance of the products and the costs of the providers would be mixed up |
+| **Trust.** A provider could flatter its figures | Responses are signed with the key from the trust register, so the provider is accountable for them |
 | **Advice boundary.** | The agent names the positions. The tool never proposes or optimises a portfolio, see [02](02-advice-boundary.md) |
 | **Regulation.** | Past performance with costs and warning is permitted marketing content; simulated future performance has stricter rules and is left out |
 | **Load.** | A pure function with bounded input (number of positions, period, monthly steps) over cached price series; results cacheable by input hash |
