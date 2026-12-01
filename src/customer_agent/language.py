@@ -15,16 +15,19 @@ written by the model, so the figures shown are the providers' figures.
 """
 
 import os
+import uuid
 from collections.abc import Awaitable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
 
+from pydantic import BaseModel
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import Model
 
-from customer_agent.assistant import Assistant, Block, Reply, TextBlock
+from customer_agent.assistant import Assistant, Block, Focus, Reply, TextBlock
 from customer_agent.provider_client import ToolRefused
 from customer_agent.text import render
 
@@ -37,6 +40,7 @@ Du arbeitest für die Kundin oder den Kunden, nicht für einen Anbieter.
 So arbeitest du:
 - Du handelst ausschließlich über die Werkzeuge. Erfinde keine Anbieter, Produkte oder Zahlen.
 - Du darfst Anbieter und Produkte vorschlagen, wenn du es mit den Daten der Anbieter begründest.
+- Was ein Anbieter über sich selbst sagt, gibst du als seine Aussage wieder ("laut Anbieter").
 - Ein Depot eröffnest du und Aufträge erteilst du nur, wenn es in der aktuellen Nachricht
   ausdrücklich verlangt wird. Eine Frage oder ein Vergleich ist kein Auftrag.
 - Frage nie nach persönlichen Daten, Ausweisen oder Passwörtern. Identität und Erklärungen
@@ -55,14 +59,32 @@ So antwortest du:
 """
 
 
+class Entry(BaseModel):
+    """One contribution to a chat: what the customer wrote, or what the agent answered."""
+
+    sender: Literal["customer", "agent"]
+    text: str | None = None
+    reply: Reply | None = None
+
+
 @dataclass
 class Conversation:
-    """One customer's dialogue: the agent's state and what was said so far."""
+    """One chat of a customer: the agent's state in it and everything that was said.
+
+    Every chat has its own agent state, so a customer can return to an older chat and ask how
+    the depot opening from back then is going.
+    """
 
     assistant: Assistant
+    id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    title: str = "Neuer Chat"
+    entries: list[Entry] = field(default_factory=list)
+    """The transcript as the customer sees it."""
     history: list[ModelMessage] = field(default_factory=list)
+    """The same dialogue as the language model sees it, including its tool calls."""
     suggestions: list[str] = field(default_factory=list)
-    """What the last action offered as next steps; kept while the model only talks."""
+    """What the last action offered as next steps; kept while the agent only talks."""
 
 
 @dataclass
@@ -109,14 +131,21 @@ class LanguageAgent:
 # --- the actions the model can choose from -------------------------------------------------
 
 
-async def compare_depots(ctx: RunContext[Turn]) -> str:
-    """Find providers, verify them against the trust register and compare their offers.
+async def compare_depots(ctx: RunContext[Turn], focus: Focus = "all") -> str:
+    """Find providers, verify them against the trust register and compare what they offer.
 
-    Returns the verified and the discarded providers, depot costs, comparable index products,
-    products only one provider has, and historical simulations. Needs no mandate and involves
-    no personal data.
+    Choose the focus that matches the question, so that the customer sees only what they
+    asked about:
+    - "managed_funds": actively managed funds, a provider's own funds. Only providers that
+      offer such funds appear, and no index products.
+    - "index_funds": index funds and ETFs, for example on the MSCI World. No managed funds.
+    - "all": a general comparison of depots.
+
+    Returns each provider's own summary and key figures (quote them as the provider's
+    statement), depot costs, the matching products with their costs, and historical
+    simulations. Needs no mandate and involves no personal data.
     """
-    return ctx.deps.take(await ctx.deps.assistant.compare())
+    return ctx.deps.take(await ctx.deps.assistant.compare(focus))
 
 
 async def open_depot(ctx: RunContext[Turn], provider: str) -> str:
