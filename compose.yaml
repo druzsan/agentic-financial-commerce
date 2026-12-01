@@ -106,6 +106,7 @@ services:
       MOCKS_URL: http://mocks:8000
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       AGENT_MODEL: ${AGENT_MODEL:-}
+      PYDANTIC_AI_NO_BANNER: "1"
     depends_on:
       gateway-blau:
         condition: service_healthy
