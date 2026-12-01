@@ -1,0 +1,87 @@
+{
+  "provider": {
+    "id": "DEMO00ROTINVEST00001",
+    "name": "Rot Invest",
+    "colour": "#c0392b",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100002"
+  },
+  "depot_models": [
+    {
+      "id": "rotdepot",
+      "name": "RotDepot",
+      "description": "Fondsdepot für Fonds, Indexprodukte und Zertifikate.",
+      "opening_fee": "0.00",
+      "yearly_fee": "12.50"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000201",
+      "name": "Rot-Weltchampions",
+      "issuer": "Rot Invest",
+      "product_class": "managed_equity_fund",
+      "ter": "1.48",
+      "buy_cost": "3.75",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000202",
+      "name": "RotFonds Deutschland",
+      "issuer": "Rot Invest",
+      "product_class": "managed_equity_fund",
+      "ter": "1.42",
+      "buy_cost": "5.26",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000203",
+      "name": "Rot-Immobilien Europa",
+      "issuer": "Rot Invest",
+      "product_class": "real_estate_fund",
+      "ter": "1.05",
+      "buy_cost": "5.26",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000204",
+      "name": "Rot MSCI World UCITS ETF",
+      "issuer": "Rot Invest",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.30",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.20",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "ter": "0.18",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000004",
+      "name": "Trackwell MSCI Emerging Markets UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "ter": "0.25",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00"
+    }
+  ]
+}

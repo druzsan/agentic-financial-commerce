@@ -1,0 +1,60 @@
+{
+  "provider": {
+    "id": "DEMO00GRAUBROKER0001",
+    "name": "Grau Broker",
+    "colour": "#6b7280",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100003"
+  },
+  "depot_models": [
+    {
+      "id": "graudepot",
+      "name": "GrauDepot",
+      "description": "Kostenloses Depot für Indexprodukte.",
+      "opening_fee": "0.00",
+      "yearly_fee": "0.00"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.20",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000002",
+      "name": "Trackwell MSCI World UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "ter": "0.12",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "ter": "0.18",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00"
+    },
+    {
+      "isin": "XX0000000004",
+      "name": "Trackwell MSCI Emerging Markets UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "ter": "0.25",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00"
+    }
+  ]
+}

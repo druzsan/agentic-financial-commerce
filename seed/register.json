@@ -2,8 +2,31 @@
   {
     "provider_id": "DEMO00BLAUINVEST0001",
     "name": "Blau Invest",
-    "licence_scope": ["depot_business", "fund_distribution"],
+    "licence_scope": [
+      "depot_business",
+      "fund_distribution"
+    ],
     "status": "active",
     "domain": "http://gateway-blau:8000"
+  },
+  {
+    "provider_id": "DEMO00ROTINVEST00001",
+    "name": "Rot Invest",
+    "licence_scope": [
+      "depot_business",
+      "fund_distribution"
+    ],
+    "status": "active",
+    "domain": "http://gateway-rot:8000"
+  },
+  {
+    "provider_id": "DEMO00GRAUBROKER0001",
+    "name": "Grau Broker",
+    "licence_scope": [
+      "depot_business",
+      "brokerage"
+    ],
+    "status": "active",
+    "domain": "http://gateway-grau:8000"
   }
 ]

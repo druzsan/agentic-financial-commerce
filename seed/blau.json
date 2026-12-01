@@ -21,21 +21,27 @@
       "name": "BlauGlobal",
       "issuer": "Blau Invest",
       "product_class": "managed_equity_fund",
-      "ter": "1.45"
+      "ter": "1.45",
+      "buy_cost": "5.00",
+      "sell_cost": "0.00"
     },
     {
       "isin": "XX0000000102",
       "name": "BlauBalance",
       "issuer": "Blau Invest",
       "product_class": "mixed_fund",
-      "ter": "1.30"
+      "ter": "1.30",
+      "buy_cost": "3.00",
+      "sell_cost": "0.00"
     },
     {
       "isin": "XX0000000103",
       "name": "BlauImmo Deutschland",
       "issuer": "Blau Invest",
       "product_class": "real_estate_fund",
-      "ter": "0.95"
+      "ter": "0.95",
+      "buy_cost": "5.00",
+      "sell_cost": "0.00"
     },
     {
       "isin": "XX0000000001",
@@ -43,7 +49,9 @@
       "issuer": "Indexa",
       "product_class": "index_fund",
       "tracked_index": "MSCI World",
-      "ter": "0.20"
+      "ter": "0.20",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00"
     },
     {
       "isin": "XX0000000002",
@@ -51,7 +59,9 @@
       "issuer": "Trackwell",
       "product_class": "index_fund",
       "tracked_index": "MSCI World",
-      "ter": "0.12"
+      "ter": "0.12",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00"
     },
     {
       "isin": "XX0000000003",
@@ -59,7 +69,9 @@
       "issuer": "Indexa",
       "product_class": "index_fund",
       "tracked_index": "MSCI Emerging Markets",
-      "ter": "0.18"
+      "ter": "0.18",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00"
     }
   ]
 }
