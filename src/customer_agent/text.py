@@ -81,13 +81,22 @@ def _comparison(block: ComparisonBlock) -> str:
 
 def _simulation(block: SimulationBlock) -> str:
     """One row per line of the chart: a product in a depot and what became of the payments."""
-    header = ["", "Einzahlungen", "Endwert", "Kaufkosten", "Depotgebühren", "Ergebnis nach Kosten"]
+    # Purchase costs are taken from what is paid in, so the end value already reflects them:
+    # result = end value - contributions - depot fees.
+    header = [
+        "",
+        "Einzahlungen",
+        "davon Kaufkosten",
+        "Endwert",
+        "Depotgebühren",
+        "Ergebnis nach Kosten",
+    ]
     rows = [
         [
             entry.label,
             euro(entry.simulation["summary"]["contributions"]),
-            euro(entry.simulation["summary"]["end_value"]),
             euro(entry.simulation["costs"]["purchase"]),
+            euro(entry.simulation["summary"]["end_value"]),
             euro(entry.simulation["costs"]["depot"]),
             euro(entry.simulation["summary"]["result"]),
         ]

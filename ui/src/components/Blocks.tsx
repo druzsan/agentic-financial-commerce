@@ -180,8 +180,8 @@ function Simulation({ block }: { block: SimulationBlock }) {
           <tr>
             <th />
             <th>Einzahlungen</th>
+            <th>davon Kaufkosten</th>
             <th>Endwert</th>
-            <th>Kaufkosten</th>
             <th>Depotgebühren</th>
             <th>Ergebnis nach Kosten</th>
           </tr>
@@ -196,8 +196,8 @@ function Simulation({ block }: { block: SimulationBlock }) {
                 </span>
               </th>
               <td>{euro(entry.simulation.summary.contributions)}</td>
-              <td>{euro(entry.simulation.summary.end_value)}</td>
               <td>{euro(entry.simulation.costs.purchase)}</td>
+              <td>{euro(entry.simulation.summary.end_value)}</td>
               <td>{euro(entry.simulation.costs.depot)}</td>
               <td>
                 <strong>{euro(entry.simulation.summary.result)}</strong>
