@@ -18,3 +18,7 @@ class Product(BaseModel):
     """Set for index products; lets an agent match comparable products across providers."""
     ter: Decimal
     """Total expense ratio in percent per year."""
+    buy_cost: Decimal = Decimal(0)
+    """Front load or order fee when buying, in percent of the amount."""
+    sell_cost: Decimal = Decimal(0)
+    """Order fee when selling, in percent of the amount."""

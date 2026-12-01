@@ -16,6 +16,7 @@ from gateway.domain.audit import Actor, AuditEvent
 from gateway.domain.cases import Case, CaseStatus
 from gateway.domain.orders import Order
 from gateway.domain.products import Product
+from gateway.domain.simulation import PricePoint
 
 type Clock = Callable[[], datetime]
 type IdFactory = Callable[[], str]
@@ -95,3 +96,9 @@ class DepotSystem(Protocol):
 
 class ProductCatalog(Protocol):
     async def find(self, isin: str) -> Product | None: ...
+
+
+class PriceHistory(Protocol):
+    async def monthly(self, isin: str) -> Sequence[PricePoint]:
+        """Month-end prices of a product, oldest first."""
+        ...
