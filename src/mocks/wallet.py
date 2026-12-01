@@ -10,7 +10,7 @@ wallet view of the user interface).
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any
@@ -26,7 +26,7 @@ from artefacts.mandate import Mandate, issue_mandate, verify_mandate
 from artefacts.tokens import ArtefactError
 from artefacts.vocabulary import Operation, ProductClass
 from artefacts.wallet_data import CustomerData
-from mocks.personas import personas
+from mocks.personas import new_customer, personas
 from mocks.register import Register
 
 WALLET_KEY_ID = "wallet-demo-1"
@@ -44,6 +44,17 @@ class MandateRequest(BaseModel):
     max_total: Decimal
     data_release: bool = True
     valid_days: int = 30
+
+
+class NewCustomer(BaseModel):
+    """What someone enters to add a customer of their own to the demo."""
+
+    given_name: str
+    family_name: str
+    birth_date: date
+    us_tax_resident: bool = False
+    politically_exposed: bool = False
+    experienced_with: frozenset[ProductClass] = frozenset()
 
 
 class IssuedMandate(BaseModel):
@@ -225,6 +236,14 @@ def wallet_router(wallet: Wallet) -> APIRouter:
             {"id": c.customer_id, "name": f"{c.identity.given_name} {c.identity.family_name}"}
             for c in wallet.customers.values()
         ]
+
+    @router.post("/customers", status_code=201)
+    async def add_customer(body: NewCustomer) -> dict[str, str]:
+        """Add a customer with identity data and a freshly signed profile."""
+        data = new_customer(uuid.uuid4().hex[:8], **body.model_dump(), now=datetime.now(UTC))
+        wallet.customers[data.customer_id] = data
+        name = f"{data.identity.given_name} {data.identity.family_name}"
+        return {"id": data.customer_id, "name": name}
 
     @router.get("/customers/{customer_id}")
     async def holdings(customer_id: str) -> CustomerData:

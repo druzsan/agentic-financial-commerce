@@ -100,6 +100,15 @@ export interface Customer {
   name: string
 }
 
+export interface NewCustomer {
+  given_name: string
+  family_name: string
+  birth_date: string
+  us_tax_resident: boolean
+  politically_exposed: boolean
+  experienced_with: string[]
+}
+
 export interface CustomerData {
   customer_id: string
   identity: {

@@ -18,11 +18,13 @@ def _persona(
     birth_date: date = date(1990, 5, 17),
     tax_residencies: frozenset[str] = frozenset({"DE"}),
     experienced_with: frozenset[ProductClass] = EXPERIENCED,
+    given_name: str | None = None,
+    pep_self_declared: bool = False,
 ) -> CustomerData:
     return CustomerData(
         customer_id=customer_id,
         identity=Identity(
-            given_name=customer_id.capitalize(),
+            given_name=given_name or customer_id.capitalize(),
             family_name=family_name,
             birth_date=birth_date,
             nationality="DE",
@@ -31,12 +33,37 @@ def _persona(
         profile=CustomerProfile(
             tax_id="12345678901",
             tax_residencies=tax_residencies,
-            pep_self_declared=False,
+            pep_self_declared=pep_self_declared,
             own_account=True,
             experienced_with=experienced_with,
             reference_iban="DE02120300000000202051",
             signed_at=profile_signed_at,
         ),
+    )
+
+
+def new_customer(
+    customer_id: str,
+    *,
+    given_name: str,
+    family_name: str,
+    birth_date: date,
+    us_tax_resident: bool,
+    politically_exposed: bool,
+    experienced_with: frozenset[ProductClass],
+    now: datetime,
+) -> CustomerData:
+    """A customer made up during a demo: their profile is declared and signed right now."""
+    residencies = frozenset({"DE", "US"}) if us_tax_resident else frozenset({"DE"})
+    return _persona(
+        customer_id,
+        family_name,
+        now,
+        birth_date=birth_date,
+        tax_residencies=residencies,
+        experienced_with=experienced_with,
+        given_name=given_name,
+        pep_self_declared=politically_exposed,
     )
 
 

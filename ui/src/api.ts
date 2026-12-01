@@ -8,6 +8,7 @@ import type {
   CustomerData,
   IssuedMandate,
   MandateRequest,
+  NewCustomer,
   Reply,
   ReviewItem,
   WalletNotification,
@@ -37,6 +38,7 @@ const walletUrl = `${MOCKS_URL}/wallet`
 
 export const wallet = {
   customers: () => request<Customer[]>(`${walletUrl}/customers`),
+  addCustomer: (person: NewCustomer) => request<Customer>(`${walletUrl}/customers`, 'POST', person),
   holdings: (customer: string) => request<CustomerData>(`${walletUrl}/customers/${customer}`),
   mandates: (customer: string) =>
     request<IssuedMandate[]>(`${walletUrl}/customers/${customer}/mandates`),

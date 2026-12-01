@@ -37,7 +37,7 @@ export default function App() {
 
   useEffect(() => {
     wallet.customers().then(setCustomers, () => setCustomers([]))
-  }, [])
+  }, [customer])
 
   const provider = PROVIDERS.find((candidate) => candidate.id === providerId)!
   const onProviderSide = view === 'backoffice' || view === 'audit'
@@ -101,7 +101,7 @@ export default function App() {
             onChat={(chat) => setChats((all) => ({ ...all, [customer]: chat }))}
           />
         )}
-        {view === 'wallet' && <WalletView customer={customer} />}
+        {view === 'wallet' && <WalletView customer={customer} onNewCustomer={setCustomer} />}
         {view === 'backoffice' && (
           <BackofficeView
             provider={provider}

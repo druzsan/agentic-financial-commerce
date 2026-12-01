@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { agent, wallet } from '../api.ts'
 import { Status } from '../components/Blocks.tsx'
+import { NewCustomerForm } from '../components/NewCustomerForm.tsx'
 import { day, euro, moment } from '../format.ts'
 import { OPERATIONS, PRODUCT_CLASSES, operationName, productClassName } from '../labels.ts'
 import { usePolling } from '../usePolling.ts'
@@ -9,7 +10,12 @@ const toggled = (values: string[], value: string) =>
   values.includes(value) ? values.filter((other) => other !== value) : [...values, value]
 
 /** The customer's wallet: what it holds, what the agent may do, what needs a decision. */
-export function WalletView({ customer }: { customer: string }) {
+interface Props {
+  customer: string
+  onNewCustomer: (customerId: string) => void
+}
+
+export function WalletView({ customer, onNewCustomer }: Props) {
   const { data, error, refresh } = usePolling(`wallet:${customer}`, async () => ({
     holdings: await wallet.holdings(customer),
     mandates: await wallet.mandates(customer),
@@ -201,6 +207,7 @@ export function WalletView({ customer }: { customer: string }) {
             <dd>{profile.reference_iban}</dd>
           </dl>
         </section>
+        <NewCustomerForm onCreated={onNewCustomer} />
       </div>
     </div>
   )
