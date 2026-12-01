@@ -153,6 +153,16 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 4. UI.
 5. Customer agent with a live LLM.
 
+## Simplifications in the code
+
+| Target design | Prototype |
+| --- | --- |
+| Budget per order, per month and in total | Per order and in total |
+| Agent signs every request | A short-lived, single-use proof bound to mandate and provider, not to the request content |
+| One-off orders and savings plans | One-off purchases and sales |
+| Wallet presents signed credentials | The wallet mock returns the data over its interface |
+| Durable workflow engine | Explicit state machine, state in the database |
+
 ## Out of scope
 
 - Real identification, real signatures, real orders.
