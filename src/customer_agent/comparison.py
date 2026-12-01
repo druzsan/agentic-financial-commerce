@@ -25,6 +25,7 @@ MAIN_INDEX = "MSCI World"
 """The index taken where the customer names none."""
 MAX_LINES = 8
 """How many lines a chart can hold and still be read; also the number of colours for them."""
+SIMULATION_TOOL = "simulate_portfolio"
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,9 @@ class Offer:
     """How the provider presents itself; signed by it and meant to be quoted."""
     depot: dict[str, Any]
     products: list[Product]
+    simulates: bool = True
+    """Whether the provider offers the portfolio simulation: signed figures on what payments
+    would have become after its costs. Without it, only its conditions are known."""
 
     @property
     def name(self) -> str:
@@ -76,14 +80,16 @@ async def collect(provider: VerifiedProvider) -> Offer:
         attested = await call(client, "get_provider_portrait")
         depots = await call(client, "list_depot_models")
         products = await call(client, "list_products")
+        # What a provider offers is what its list of tools says.
+        tools = {tool.name for tool in (await client.list_tools()).tools}
     portrait = accept(provider, attested["portrait"], attested["attestation"])
-    return Offer(provider, portrait, depots[0], products)
+    return Offer(provider, portrait, depots[0], products, SIMULATION_TOOL in tools)
 
 
 async def simulate(offer: Offer, positions: list[dict[str, str]], years: int) -> dict[str, Any]:
     """Ask the provider for a simulation and accept it only with a valid signature."""
     async with connect(offer.provider.profile.public_endpoint) as client:
-        attested = await call(client, "simulate_portfolio", positions=positions, years=years)
+        attested = await call(client, SIMULATION_TOOL, positions=positions, years=years)
     return accept(offer.provider, attested["report"], attested["attestation"])
 
 

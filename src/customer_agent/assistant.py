@@ -179,6 +179,8 @@ class Reply(BaseModel):
     blocks: list[Block]
     suggestions: list[str] = []
     """What the customer might want to say next. A sentence with gaps is one to complete."""
+    proposed: str | None = None
+    """The provider the agent proposes, if the providers' data allow a proposal."""
 
 
 # --- understanding a request ---------------------------------------------------------------
@@ -252,7 +254,7 @@ class Assistant:
             found = await self._known_providers()
             providers, products = comparison.mentioned(text, self.offers)
             reply = await self.compare(intent.focus, providers, products)
-            return Reply(blocks=[*found, *reply.blocks], suggestions=reply.suggestions)
+            return reply.model_copy(update={"blocks": [*found, *reply.blocks]})
         if intent.kind == "open":
             return await self.open_depot(text)
         if intent.kind in ("buy", "sell"):
@@ -268,8 +270,8 @@ class Assistant:
                 )
             ],
             suggestions=[
-                "Vergleiche Depots für einen Sparplan",
                 "Welche Anbieter haben gemanagte Fonds?",
+                "Vergleiche alle gemanagten Fonds von Blau Invest",
             ],
         )
 
@@ -318,6 +320,9 @@ class Assistant:
 
         Without providers all verified ones are compared; without products every product in
         focus. Conditions and portraits are shown only for the providers that take part.
+
+        Charts exist only for providers that offer the simulation. If exactly one of several
+        providers does, the agent proposes that one: it proposes what it can check.
         """
         blocks = await self._known_providers()
         everyone = ", ".join(offer.name for offer in self.offers)
@@ -372,6 +377,11 @@ class Assistant:
         everything = comparison.lines(choice)
         fits = len(everything) <= comparison.MAX_LINES
         charts = [everything] if fits else comparison.representatives(choice)
+        charts = [
+            drawable
+            for chart in charts
+            if (drawable := [line for line in chart if line.offer.simulates])
+        ]
         if monthly is None and one_off is None:
             monthly = MONTHLY
         simulations = [await self._simulate(chart, monthly, one_off) for chart in charts]
@@ -383,16 +393,34 @@ class Assistant:
                 "Die Tabelle zeigt alle Produkte; für die Diagramme habe ich je Anbieter eines "
                 "gewählt."
             )
+        checkable = [offer for offer in offers if offer.simulates]
+        unchecked = [offer.name for offer in offers if not offer.simulates]
+        among = "unter den Anbietern mit Simulation " if unchecked else ""
         for simulation in simulations:
             if len(simulation.entries) > 1 and simulation.same_product():
                 findings.append(
                     f"Beim gleichen Produkt unterscheiden sich nur die Kosten der Anbieter: "
-                    f"{simulation.best().provider} ist am günstigsten."
+                    f"{simulation.best().provider} ist {among}am günstigsten."
                 )
         if any(not simulation.same_product() for simulation in simulations):
             findings.append(
                 "Verschiedene Produkte lassen sich nur bei den Kosten sicher vergleichen: Die "
                 "Kosten stehen fest, die frühere Wertentwicklung ist keine Prognose."
+            )
+        if unchecked:
+            verb = "nennt" if len(unchecked) == 1 else "nennen"
+            offer_it = "bietet" if len(unchecked) == 1 else "bieten"
+            findings.append(
+                f"{' und '.join(unchecked)} {verb} Konditionen, {offer_it} aber keine Simulation "
+                "an."
+            )
+        # A proposal needs evidence: among several providers, the one whose figures can be checked.
+        proposed = checkable[0] if unchecked and len(checkable) == 1 else None
+        if proposed:
+            findings.append(
+                f"Ich schlage {proposed.name} vor: Nur dort kann ich mit vom Anbieter signierten "
+                "Zahlen nachrechnen, was aus den Einzahlungen nach Kosten geworden wäre. Die "
+                "Entscheidung liegt bei Ihnen."
             )
         findings.append(
             "Bei welchem Anbieter soll ich ein Depot eröffnen?"
@@ -403,9 +431,13 @@ class Assistant:
         return Reply(
             blocks=blocks,
             suggestions=[
-                *(f"Eröffne ein Depot bei {offer.name}" for offer in offers),
+                *(
+                    f"Eröffne ein Depot bei {offer.name}"
+                    for offer in sorted(offers, key=lambda offer: offer is not proposed)
+                ),
                 *([] if fits else _closer_looks(choice)),
             ],
+            proposed=proposed.name if proposed else None,
         )
 
     async def _simulate(
@@ -728,7 +760,9 @@ def _closer_looks(choice: Choice) -> list[str]:
     """Narrower questions after a broad one: inside one depot, and one index across depots."""
     ideas = []
     with_funds = [
-        o for o, products in choice if any(p["product_class"] != "index_fund" for p in products)
+        o
+        for o, products in choice
+        if o.simulates and any(p["product_class"] != "index_fund" for p in products)
     ]
     if with_funds:
         ideas.append(f"Vergleiche alle gemanagten Fonds von {with_funds[-1].name}")

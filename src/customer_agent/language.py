@@ -43,6 +43,9 @@ So arbeitest du:
 - Vergleiche genau das, wonach gefragt wurde. Nennt die Kundin oder der Kunde einen Anbieter
   oder ein Produkt, gib beides an das Werkzeug weiter, statt alle Anbieter zu vergleichen.
 - Du darfst Anbieter und Produkte vorschlagen, wenn du es mit den Daten der Anbieter begründest.
+- Schlägt ein Werkzeug einen Anbieter vor, gib diesen Vorschlag mit seiner Begründung wieder und
+  schlage keinen anderen vor. Einen Anbieter ohne Simulation schlägst du nicht vor: Seine Zahlen
+  lassen sich nicht nachrechnen. Die Entscheidung bleibt bei der Kundin oder dem Kunden.
 - Für einen Auftrag wählst du nie selbst Produkt oder Betrag. Fehlt eines davon, frage nach.
 - Was ein Anbieter über sich selbst sagt, gibst du als seine Aussage wieder ("laut Anbieter").
 - Ein Depot eröffnest du und Aufträge erteilst du nur, wenn es in der aktuellen Nachricht
@@ -102,11 +105,14 @@ class Turn:
     blocks: list[Block] = field(default_factory=list)
     suggestions: list[str] | None = None
     """Next steps offered by an action of this turn; None if no action ran."""
+    proposed: str | None = None
+    """The provider an action of this turn proposed."""
 
     def take(self, reply: Reply) -> str:
         """Keep tables and charts for the customer; hand the same content to the model as text."""
         self.blocks += [block for block in reply.blocks if not isinstance(block, TextBlock)]
         self.suggestions = reply.suggestions
+        self.proposed = reply.proposed or self.proposed
         return "\n".join(render(block) for block in reply.blocks)
 
 
@@ -132,6 +138,7 @@ class LanguageAgent:
         return Reply(
             blocks=[*turn.blocks, TextBlock(text=result.output)],
             suggestions=conversation.suggestions,
+            proposed=turn.proposed,
         )
 
 
@@ -177,7 +184,8 @@ async def compare_depots(
 
     Returns each provider's own summary and key figures (quote them as the provider's
     statement), depot costs, the chosen products with their costs, and a historical simulation
-    of each product. Needs no mandate and involves no personal data.
+    of each product at the providers that offer one. If only one of several providers offers
+    it, the result proposes that provider. Needs no mandate and involves no personal data.
     """
     reply = await ctx.deps.assistant.compare(
         focus, providers or [], products or [], monthly_amount_in_euro, one_off_amount_in_euro

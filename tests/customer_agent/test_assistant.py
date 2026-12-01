@@ -75,7 +75,7 @@ def test_blocks_are_rendered_as_german_text() -> None:
 # --- a comparison shows only what was asked for ---------------------------------------------
 
 
-def an_offer(name: str, *products: dict[str, object]) -> Offer:
+def an_offer(name: str, *products: dict[str, object], simulates: bool = True) -> Offer:
     about = {
         "summary": f"{name} über sich.",
         "founded": 1956,
@@ -85,7 +85,7 @@ def an_offer(name: str, *products: dict[str, object]) -> Offer:
         "partner_banks": None,
     }
     depot = {"id": "depot", "opening_fee": "0.00", "yearly_fee": "12.00"}
-    return Offer(a_provider(name), {"about": about}, depot, list(products))
+    return Offer(a_provider(name), {"about": about}, depot, list(products), simulates)
 
 
 WORLD = a_product("WORLD", "0.20")
@@ -278,6 +278,65 @@ async def test_a_provider_is_introduced_once_in_its_own_words(agent: Assistant) 
     second = await agent.compare("all")
     (later,) = only(PortraitBlock, second)
     assert [p.name for p in later.providers] == ["Grau Broker"]  # the others are known already
+
+
+# --- a proposal needs figures the agent can check -------------------------------------------
+
+
+@pytest.fixture
+def one_without_simulation(agent: Assistant) -> Assistant:
+    """The same providers, but Rot Invest publishes its conditions only."""
+    agent.offers = [
+        an_offer("Rot Invest", WORLD, RED_FUND, RED_GERMANY, simulates=False),
+        an_offer("Blau Invest", WORLD, OTHER_WORLD, EQUITY_FUND),
+        an_offer("Grau Broker", WORLD, OTHER_WORLD),
+    ]
+    return agent
+
+
+def last_text(reply: Reply) -> str:
+    return only(TextBlock, reply)[-1].text
+
+
+async def test_the_agent_proposes_the_only_provider_whose_figures_it_can_check(
+    one_without_simulation: Assistant,
+) -> None:
+    reply = await one_without_simulation.compare("managed_funds")
+
+    (table,) = only(ComparisonBlock, reply)
+    assert columns(table) == ["Rot Invest", "Blau Invest"]  # conditions of both are shown
+    (simulation,) = only(SimulationBlock, reply)
+    assert drawn(simulation) == [("Blau Invest", "EQUITY")]  # a chart only where one is offered
+    assert reply.proposed == "Blau Invest"
+    assert "Rot Invest nennt Konditionen, bietet aber keine Simulation an." in last_text(reply)
+    assert "Ich schlage Blau Invest vor" in last_text(reply)
+    assert reply.suggestions == [
+        "Eröffne ein Depot bei Blau Invest",
+        "Eröffne ein Depot bei Rot Invest",
+    ]
+
+
+async def test_without_a_difference_in_what_can_be_checked_nobody_is_proposed(
+    one_without_simulation: Assistant,
+) -> None:
+    # Several providers can be checked: the cheapest is named among those, nobody is proposed.
+    several = await one_without_simulation.compare(products=["WORLD"])
+    (simulation,) = only(SimulationBlock, several)
+    assert drawn(simulation) == [("Blau Invest", "WORLD"), ("Grau Broker", "WORLD")]
+    assert "unter den Anbietern mit Simulation am günstigsten" in last_text(several)
+    assert several.proposed is None
+
+    # A provider asked about alone is shown without a chart and without a proposal.
+    alone = await one_without_simulation.compare(providers=["Rot"])
+    assert only(SimulationBlock, alone) == []
+    assert "bietet aber keine Simulation an" in last_text(alone)
+    assert alone.proposed is None
+
+
+async def test_if_every_provider_can_be_checked_nobody_is_proposed(agent: Assistant) -> None:
+    reply = await agent.compare("managed_funds")
+    assert reply.proposed is None
+    assert "Simulation" not in last_text(reply)
 
 
 # --- an order is the customer's decision ----------------------------------------------------
