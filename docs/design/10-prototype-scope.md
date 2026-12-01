@@ -55,12 +55,26 @@ Blau Invest and Rot Invest remain.
 
 ### Product catalogue (seed data)
 
-- Blau Invest and Rot Invest: own actively managed funds, available only there, plus index
-  products from different issuers without extra depot fee.
-- Grau Broker: index products only.
+Index products track real indices and come from fictional issuers. The managed funds are
+fictional analogues of well-known fund types of the two reference companies.
+
+| Product | Kind | Blau Invest | Rot Invest | Grau Broker |
+| --- | --- | --- | --- | --- |
+| BlauGlobal | Managed global equity fund | yes | — | — |
+| BlauBalance | Managed mixed fund | yes | — | — |
+| BlauImmo Deutschland | Open-ended real estate fund | yes | — | — |
+| Rot-Weltchampions | Managed global equity fund | — | yes | — |
+| RotFonds Deutschland | Managed German equity fund | — | yes | — |
+| Rot-Immobilien Europa | Open-ended real estate fund | — | yes | — |
+| Rot MSCI World UCITS ETF | Own index product | — | yes | — |
+| Indexa MSCI World UCITS ETF | Index product | yes | yes | yes |
+| Trackwell MSCI World UCITS ETF | Index product | yes | — | yes |
+| Indexa MSCI Emerging Markets UCITS ETF | Index product | yes | yes | yes |
+| Trackwell MSCI Emerging Markets UCITS ETF | Index product | — | yes | yes |
 
 The catalogues overlap on purpose in two ways: the same index from different issuers (compare
-TER), and the same product at several providers (compare order and depot costs).
+TER), and the same product at several providers (compare order and depot costs). Third-party
+products carry no extra depot fee.
 
 All prices, fees and time series are synthetic demo data and are labelled as such in every
 response.
@@ -131,7 +145,7 @@ One small web application with four views:
 
 ## Build order
 
-Each step leaves a runnable state, so the work can stop after any of them.
+The work is time-boxed. Each step leaves a runnable state, so it can stop after any of them.
 
 1. Gateway core with mandate check, policy, audit and MCP adapter; mocks; scripted agent; happy path.
 2. Escalation and manipulation cases.
@@ -148,6 +162,4 @@ Each step leaves a runnable state, so the work can stop after any of them.
 
 ## Open points
 
-- Index products with real, recognisable product names or fictional issuers. Proposal: fictional
-  issuers on real indices, so no real product is shown with invented figures.
 - Live LLM versus scripted run in the demo is decided after the first complete run.
