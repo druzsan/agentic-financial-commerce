@@ -397,6 +397,10 @@ label.inline {
   width: 7rem;
 }
 
+.mandate.wide label input:not([type='checkbox']) {
+  width: 13rem;
+}
+
 label.inline {
   margin-bottom: 0.6rem;
   color: var(--ink-soft);
@@ -551,4 +555,68 @@ label.inline {
 .bar-value {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* --- chats, portraits, persons --------------------------------------------------------- */
+
+.chat-layout {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.chat-list {
+  position: sticky;
+  top: 6.5rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+button.chat-link {
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.chat-link.active {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .chat-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-list {
+    position: static;
+  }
+}
+
+.portraits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+}
+
+.portrait blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+}
+
+.product + .product {
+  margin-top: 0.5rem;
+}
+
+.person {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }

@@ -36,7 +36,7 @@ export function NewCustomerForm({ onCreated }: { onCreated: (customerId: string)
   return (
     <section className="card">
       <h3>Neue Person anlegen</h3>
-      <form className="mandate" onSubmit={submit}>
+      <form className="mandate wide" onSubmit={submit}>
         <label>
           Vorname
           <input

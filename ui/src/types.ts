@@ -12,23 +12,30 @@ export interface VerificationBlock {
   items: { name: string; endpoint: string; trusted: boolean; detail: string }[]
 }
 
+export interface PortraitBlock {
+  type: 'portraits'
+  providers: {
+    name: string
+    colour: string
+    summary: string
+    facts: { label: string; value: string }[]
+  }[]
+}
+
 export interface ProductCell {
   name: string
   ter: string
   buy_cost: string
   sell_cost: string
+  fund_volume_million_eur: string | null
 }
 
 export interface ComparisonBlock {
   type: 'comparison'
-  providers: {
-    name: string
-    colour: string
-    opening_fee: string
-    yearly_fee: string
-    unique_products: string[]
-  }[]
-  indices: { index: string; products: (ProductCell | null)[] }[]
+  providers: { name: string; colour: string; opening_fee: string; yearly_fee: string }[]
+  /** One row per index or product class; each cell lists that provider's products. */
+  rows: { label: string; hint: string; cells: ProductCell[][] }[]
+  left_out: { name: string; reason: string }[]
 }
 
 export interface MonthValue {
@@ -81,6 +88,7 @@ export interface OrderBlock {
 export type Block =
   | TextBlock
   | VerificationBlock
+  | PortraitBlock
   | ComparisonBlock
   | SimulationBlock
   | CaseBlock
@@ -91,7 +99,18 @@ export interface Reply {
   suggestions: string[]
 }
 
-export type ChatEntry = { from: 'customer'; text: string } | { from: 'agent'; reply: Reply }
+export type ChatEntry = { sender: 'customer'; text: string } | { sender: 'agent'; reply: Reply }
+
+export interface ChatSummary {
+  id: string
+  title: string
+  started_at: string
+}
+
+export interface Chat extends ChatSummary {
+  entries: ChatEntry[]
+  suggestions: string[]
+}
 
 // --- wallet ---
 

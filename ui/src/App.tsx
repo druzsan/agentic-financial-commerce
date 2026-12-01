@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { wallet } from './api.ts'
 import { PROVIDERS } from './config.ts'
-import type { ChatEntry, Customer } from './types.ts'
+import type { Customer } from './types.ts'
 import { AgentView } from './views/AgentView.tsx'
 import { AuditView } from './views/AuditView.tsx'
 import { BackofficeView } from './views/BackofficeView.tsx'
+import { PersonsView } from './views/PersonsView.tsx'
 import { WalletView } from './views/WalletView.tsx'
 
-type View = 'agent' | 'wallet' | 'backoffice' | 'audit'
+type View = 'agent' | 'wallet' | 'persons' | 'backoffice' | 'audit'
 
 // Two sides of the same process: what the customer sees and what the provider sees.
 const SIDES: { name: string; views: { id: View; name: string }[] }[] = [
@@ -16,6 +17,7 @@ const SIDES: { name: string; views: { id: View; name: string }[] }[] = [
     views: [
       { id: 'agent', name: 'Kundenagent' },
       { id: 'wallet', name: 'Wallet' },
+      { id: 'persons', name: 'Personen' },
     ],
   },
   {
@@ -31,13 +33,19 @@ export default function App() {
   const [view, setView] = useState<View>('agent')
   const [customers, setCustomers] = useState<Customer[]>([])
   const [customer, setCustomer] = useState('anna')
-  const [chats, setChats] = useState<Record<string, ChatEntry[]>>({})
+  /** Which chat each customer has open; a customer without an entry starts a new one. */
+  const [openChats, setOpenChats] = useState<Record<string, string | null>>({})
   const [providerId, setProviderId] = useState(PROVIDERS[0].id)
   const [auditSubject, setAuditSubject] = useState('security')
 
   useEffect(() => {
     wallet.customers().then(setCustomers, () => setCustomers([]))
   }, [customer])
+
+  const openChat = useCallback(
+    (chatId: string | null) => setOpenChats((all) => ({ ...all, [customer]: chatId })),
+    [customer],
+  )
 
   const provider = PROVIDERS.find((candidate) => candidate.id === providerId)!
   const onProviderSide = view === 'backoffice' || view === 'audit'
@@ -95,13 +103,12 @@ export default function App() {
 
       <main>
         {view === 'agent' && (
-          <AgentView
-            customer={customer}
-            chat={chats[customer] ?? []}
-            onChat={(chat) => setChats((all) => ({ ...all, [customer]: chat }))}
-          />
+          <AgentView customer={customer} chatId={openChats[customer] ?? null} onChat={openChat} />
         )}
-        {view === 'wallet' && <WalletView customer={customer} onNewCustomer={setCustomer} />}
+        {view === 'wallet' && <WalletView customer={customer} />}
+        {view === 'persons' && (
+          <PersonsView customers={customers} customer={customer} onCustomer={setCustomer} />
+        )}
         {view === 'backoffice' && (
           <BackofficeView
             provider={provider}

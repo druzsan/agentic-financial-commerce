@@ -3,6 +3,8 @@
 import { AGENT_URL, MOCKS_URL, type Provider } from './config.ts'
 import type {
   AuditTrail,
+  Chat,
+  ChatSummary,
   ConfirmationRequest,
   Customer,
   CustomerData,
@@ -30,9 +32,16 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
 export const agent = {
   info: () =>
     request<{ public_key: string; language_model: string | null }>(`${AGENT_URL}/agent`),
-  say: (customer: string, text: string) =>
-    request<Reply>(`${AGENT_URL}/agent/customers/${customer}/messages`, 'POST', { text }),
-  forget: (customer: string) => request<void>(`${AGENT_URL}/agent/customers/${customer}`, 'DELETE'),
+  chats: (customer: string) =>
+    request<ChatSummary[]>(`${AGENT_URL}/agent/customers/${customer}/chats`),
+  startChat: (customer: string) =>
+    request<ChatSummary>(`${AGENT_URL}/agent/customers/${customer}/chats`, 'POST'),
+  chat: (customer: string, chatId: string) =>
+    request<Chat>(`${AGENT_URL}/agent/customers/${customer}/chats/${chatId}`),
+  say: (customer: string, chatId: string, text: string) =>
+    request<Reply>(`${AGENT_URL}/agent/customers/${customer}/chats/${chatId}/messages`, 'POST', {
+      text,
+    }),
 }
 
 const walletUrl = `${MOCKS_URL}/wallet`

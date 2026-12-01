@@ -1,22 +1,41 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { agent } from '../api.ts'
 import { BlockView } from '../components/Blocks.tsx'
-import type { ChatEntry } from '../types.ts'
+import { moment } from '../format.ts'
+import type { ChatEntry, ChatSummary } from '../types.ts'
 
-const OPENING = ['Vergleiche Depots für einen Sparplan']
+const OPENING = ['Vergleiche Depots für einen Sparplan', 'Welche Anbieter haben gemanagte Fonds?']
+
+interface Shown {
+  page: string
+  entries: ChatEntry[]
+  suggestions: string[]
+}
 
 interface Props {
   customer: string
-  chat: ChatEntry[]
-  onChat: (chat: ChatEntry[]) => void
+  /** The chat that is open, or null for a new one that starts with the first message. */
+  chatId: string | null
+  onChat: (chatId: string | null) => void
 }
 
-/** The conversation between the customer and their own agent. */
-export function AgentView({ customer, chat, onChat }: Props) {
+/** The customer's chats with their own agent: the open one, and older ones to return to. */
+export function AgentView({ customer, chatId, onChat }: Props) {
+  const [chats, setChats] = useState<ChatSummary[]>([])
+  // What is on the page, and which chat of which customer it belongs to.
+  const page = `${customer}:${chatId}`
+  const [shown, setShown] = useState<Shown>({ page, entries: [], suggestions: OPENING })
+  const { entries, suggestions } =
+    shown.page === page ? shown : { entries: [], suggestions: OPENING }
   const [draft, setDraft] = useState('')
   const [working, setWorking] = useState(false)
   const [languageModel, setLanguageModel] = useState<string | null | undefined>(undefined)
   const end = useRef<HTMLDivElement>(null)
+
+  const loadChats = useCallback(
+    () => agent.chats(customer).then(setChats, () => setChats([])),
+    [customer],
+  )
 
   useEffect(() => {
     agent.info().then(
@@ -26,33 +45,47 @@ export function AgentView({ customer, chat, onChat }: Props) {
   }, [])
 
   useEffect(() => {
+    void loadChats()
+  }, [loadChats])
+
+  // Show the chosen chat as the agent has it. A new chat has nothing to load.
+  useEffect(() => {
+    if (chatId === null) return
+    agent.chat(customer, chatId).then(
+      (chat) => setShown({ page, entries: chat.entries, suggestions: chat.suggestions }),
+      () => onChat(null),
+    )
+  }, [customer, chatId, page, onChat])
+
+  useEffect(() => {
     // Braces matter: scrollIntoView returns a promise in current browsers, and an effect
     // must return nothing or a clean-up function.
     void end.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [chat, working])
-
-  const last = chat.at(-1)
-  const suggestions = last?.from === 'agent' ? last.reply.suggestions : chat.length ? [] : OPENING
+  }, [entries, working])
 
   const send = async (text: string) => {
     if (!text.trim() || working) return
-    const asked: ChatEntry[] = [...chat, { from: 'customer', text }]
-    onChat(asked)
     setDraft('')
     setWorking(true)
+    const asked: ChatEntry[] = [...entries, { sender: 'customer', text }]
+    setShown({ page, entries: asked, suggestions: [] })
     try {
-      onChat([...asked, { from: 'agent', reply: await agent.say(customer, text) }])
+      const id = chatId ?? (await agent.startChat(customer)).id
+      const reply = await agent.say(customer, id, text)
+      setShown({
+        page: `${customer}:${id}`,
+        entries: [...asked, { sender: 'agent', reply }],
+        suggestions: reply.suggestions,
+      })
+      if (chatId === null) onChat(id)
+      void loadChats()
     } catch (problem) {
       const text = `Der Agent ist nicht erreichbar: ${(problem as Error).message}`
-      onChat([...asked, { from: 'agent', reply: { blocks: [{ type: 'text', text }], suggestions: [] } }])
+      const reply = { blocks: [{ type: 'text' as const, text }], suggestions: [] }
+      setShown({ page, entries: [...asked, { sender: 'agent', reply }], suggestions: [] })
     } finally {
       setWorking(false)
     }
-  }
-
-  const restart = async () => {
-    await agent.forget(customer)
-    onChat([])
   }
 
   const submit = (event: FormEvent) => {
@@ -61,58 +94,74 @@ export function AgentView({ customer, chat, onChat }: Props) {
   }
 
   return (
-    <div className="chat">
-      <div className="transcript">
-        {chat.length === 0 && (
-          <p className="hint">
-            Der Agent arbeitet für den Kunden. Er sucht Anbieter, prüft sie gegen das Register und
-            vergleicht ihre Angebote. Handeln darf er erst mit einem Mandat aus der Wallet.{' '}
-            {languageModel
-              ? `Er versteht freie Sprache (Sprachmodell ${languageModel}).`
-              : languageModel === null
-                ? 'Ohne Sprachmodell versteht er die vorgeschlagenen Sätze.'
-                : ''}
-          </p>
-        )}
-        {chat.map((entry, index) =>
-          entry.from === 'customer' ? (
-            <p key={index} className="bubble customer">
-              {entry.text}
-            </p>
-          ) : (
-            <div key={index} className="reply">
-              {entry.reply.blocks.map((block, position) => (
-                <BlockView key={position} block={block} />
-              ))}
-            </div>
-          ),
-        )}
-        {working && <p className="bubble agent working">Der Agent arbeitet …</p>}
-        <div ref={end} />
-      </div>
+    <div className="chat-layout">
+      <aside className="chat-list">
+        <button onClick={() => onChat(null)} disabled={chatId === null}>
+          Neuer Chat
+        </button>
+        {chats.map((chat) => (
+          <button
+            key={chat.id}
+            className={chat.id === chatId ? 'chat-link active' : 'chat-link'}
+            onClick={() => onChat(chat.id)}
+          >
+            {chat.title}
+            <span className="muted">{moment(chat.started_at)}</span>
+          </button>
+        ))}
+        {chats.length === 0 && <p className="muted">Noch keine früheren Chats.</p>}
+      </aside>
 
-      <div className="composer">
-        <div className="suggestions">
-          {suggestions.map((suggestion) => (
-            <button key={suggestion} className="chip" onClick={() => void send(suggestion)}>
-              {suggestion}
-            </button>
-          ))}
+      <div className="chat">
+        <div className="transcript">
+          {entries.length === 0 && (
+            <p className="hint">
+              Der Agent arbeitet für den Kunden. Er sucht Anbieter, prüft sie gegen das Register
+              und vergleicht ihre Angebote. Handeln darf er erst mit einem Mandat aus der Wallet.{' '}
+              {languageModel
+                ? `Er versteht freie Sprache (Sprachmodell ${languageModel}).`
+                : languageModel === null
+                  ? 'Ohne Sprachmodell versteht er die vorgeschlagenen Sätze.'
+                  : ''}
+            </p>
+          )}
+          {entries.map((entry, index) =>
+            entry.sender === 'customer' ? (
+              <p key={index} className="bubble customer">
+                {entry.text}
+              </p>
+            ) : (
+              <div key={index} className="reply">
+                {entry.reply.blocks.map((block, position) => (
+                  <BlockView key={position} block={block} />
+                ))}
+              </div>
+            ),
+          )}
+          {working && <p className="bubble agent working">Der Agent arbeitet …</p>}
+          <div ref={end} />
         </div>
-        <form onSubmit={submit}>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Nachricht an den Agenten"
-            aria-label="Nachricht an den Agenten"
-          />
-          <button type="submit" disabled={working}>
-            Senden
-          </button>
-          <button type="button" className="quiet" onClick={() => void restart()}>
-            Neu beginnen
-          </button>
-        </form>
+
+        <div className="composer">
+          <div className="suggestions">
+            {suggestions.map((suggestion) => (
+              <button key={suggestion} className="chip" onClick={() => void send(suggestion)}>
+                {suggestion}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={submit}>
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Nachricht an den Agenten"
+              aria-label="Nachricht an den Agenten"
+            />
+            <button type="submit" disabled={working}>
+              Senden
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   )

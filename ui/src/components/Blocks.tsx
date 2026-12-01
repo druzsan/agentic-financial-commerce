@@ -1,10 +1,13 @@
-import { euro, percent } from '../format.ts'
+import { Fragment } from 'react'
+import { euro, percent, whole } from '../format.ts'
 import { caseStatus, orderStatus } from '../labels.ts'
 import type {
   Block,
   CaseBlock,
   ComparisonBlock,
   OrderBlock,
+  PortraitBlock,
+  ProductCell,
   SimulationBlock,
   VerificationBlock,
 } from '../types.ts'
@@ -52,6 +55,45 @@ function Verification({ block }: { block: VerificationBlock }) {
   )
 }
 
+function Portraits({ block }: { block: PortraitBlock }) {
+  return (
+    <section className="card">
+      <h3>Die Anbieter über sich</h3>
+      <div className="portraits">
+        {block.providers.map((provider) => (
+          <div key={provider.name} className="portrait">
+            <ProviderName name={provider.name} colour={provider.colour} />
+            <blockquote>{provider.summary}</blockquote>
+            <dl>
+              {provider.facts.map((fact) => (
+                <Fragment key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+      <p className="notice">Angaben der Anbieter, von ihnen signiert. Demodaten.</p>
+    </section>
+  )
+}
+
+function Product({ product }: { product: ProductCell }) {
+  return (
+    <div className="product">
+      {product.name}
+      <div className="muted">
+        laufend {percent(product.ter)} · Kauf {percent(product.buy_cost)} · Verkauf{' '}
+        {percent(product.sell_cost)}
+        {product.fund_volume_million_eur &&
+          ` · Fondsvolumen ${whole(Number(product.fund_volume_million_eur))} Mio. €`}
+      </div>
+    </div>
+  )
+}
+
 function Comparison({ block }: { block: ComparisonBlock }) {
   return (
     <section className="card">
@@ -80,37 +122,29 @@ function Comparison({ block }: { block: ComparisonBlock }) {
               <td key={p.name}>{euro(p.yearly_fee)}</td>
             ))}
           </tr>
-          {block.indices.map((row) => (
-            <tr key={row.index}>
+          {block.rows.map((row) => (
+            <tr key={row.label}>
               <th>
-                {row.index}
-                <div className="muted">günstigstes Produkt</div>
+                {row.label}
+                {row.hint && <div className="muted">{row.hint}</div>}
               </th>
-              {row.products.map((product, column) => (
+              {row.cells.map((products, column) => (
                 <td key={block.providers[column].name}>
-                  {product ? (
-                    <>
-                      {product.name}
-                      <div className="muted">
-                        laufend {percent(product.ter)} · Kauf {percent(product.buy_cost)} · Verkauf{' '}
-                        {percent(product.sell_cost)}
-                      </div>
-                    </>
-                  ) : (
-                    <span className="muted">nicht im Angebot</span>
-                  )}
+                  {products.length === 0 && <span className="muted">nicht im Angebot</span>}
+                  {products.map((product) => (
+                    <Product key={product.name} product={product} />
+                  ))}
                 </td>
               ))}
             </tr>
           ))}
-          <tr>
-            <th>Nur hier erhältlich</th>
-            {block.providers.map((p) => (
-              <td key={p.name}>{p.unique_products.join(', ') || '–'}</td>
-            ))}
-          </tr>
         </tbody>
       </table>
+      {block.left_out.map((entry) => (
+        <p key={entry.name} className="notice">
+          Nicht berücksichtigt: {entry.name} ({entry.reason}).
+        </p>
+      ))}
     </section>
   )
 }
@@ -251,6 +285,8 @@ export function BlockView({ block }: { block: Block }) {
       return <p className="bubble agent">{block.text}</p>
     case 'verification':
       return <Verification block={block} />
+    case 'portraits':
+      return <Portraits block={block} />
     case 'comparison':
       return <Comparison block={block} />
     case 'simulation':
