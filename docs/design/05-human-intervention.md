@@ -1,6 +1,6 @@
 # 05 — Human intervention: who must step in, and when
 
-Status: draft for review · Related decision: D-05
+Status: accepted · Related decision: D-05
 
 ## Question
 
@@ -98,7 +98,7 @@ of the mandate.
 
 The other rows stay in the catalogue; they need no new mechanism, only more rules.
 
-## Open points
+## Left open on purpose
 
 - Which rules are mandatory by law and which are business policy of the client must be marked in
   the rule set. The prototype marks them with a `basis` field, without claiming legal completeness.

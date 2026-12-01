@@ -1,6 +1,6 @@
 # 01 — Client archetype: Union Investment and Deka
 
-Status: draft for review · Related decision: D-01
+Status: accepted · Related decision: D-01
 
 Facts are as of 2026-12-01 from the providers' own terms and web pages. "Not verified" means no
 primary source was found. A fuller description of today's opening process belongs to the

@@ -1,6 +1,6 @@
 # 07 — Provider trust: how agent and customer know the Fondsgesellschaft is real
 
-Status: draft for review · Related decision: D-14
+Status: accepted · Related decision: D-14
 
 Facts are as of 2026-12-01. Items marked (S) come from secondary sources.
 
@@ -124,7 +124,7 @@ software with a copy of Blau Invest's data, listed under a similar name. It fail
 because its profile is not signed with the registered key. An attacker who replays the genuine
 signed profile fails as well, because the address is not on the registered domain.
 
-## Open points
+## Left open on purpose
 
 - Whether assistants of the large vendors will evaluate such proofs at all is outside our
   control. Layer 4 does not depend on them, which is why it is the anchor.

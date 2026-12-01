@@ -1,6 +1,6 @@
 # 10 — Prototype scope
 
-Status: draft for review · Related decisions: D-08, D-09, D-10, D-11, D-12
+Status: accepted · Related decisions: D-08, D-09, D-10, D-11, D-12
 
 ## Goal
 

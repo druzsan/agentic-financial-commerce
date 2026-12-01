@@ -1,6 +1,6 @@
 # 02 — Advice boundary: who recommends, who decides
 
-Status: draft for review · Related decision: D-02
+Status: accepted · Related decision: D-02
 
 Legal statements are a structured orientation as of 2026-12-01, not legal advice. Items marked
 (to verify) need confirmation by compliance.

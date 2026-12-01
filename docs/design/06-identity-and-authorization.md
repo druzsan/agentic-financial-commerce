@@ -1,6 +1,6 @@
 # 06 — Identity and authorisation: depot opening and purchase
 
-Status: draft for review · Related decision: D-06
+Status: accepted · Related decision: D-06
 
 Legal statements are an orientation as of 2026-12-01, not legal advice. Items marked (S) come from
 secondary sources, items marked (contested) are disputed among practitioners.

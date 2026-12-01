@@ -1,6 +1,6 @@
 # 03 — Agent interfaces, machine-readable presence and load
 
-Status: draft for review · Related decisions: D-03, D-07
+Status: accepted · Related decisions: D-03, D-07
 
 Facts on protocols are as of 2026-12-01. Items marked (S) come from secondary sources and must be
 re-checked before they are quoted in the presentation.

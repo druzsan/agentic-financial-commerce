@@ -1,6 +1,6 @@
 # 08 — Provider-side architecture (Fondsgesellschaft)
 
-Status: draft for review · Related decisions: D-03, D-05, D-10, D-15
+Status: accepted · Related decisions: D-03, D-05, D-10, D-15
 
 ## Question
 
@@ -258,7 +258,7 @@ transactional surface is small and scales with the database.
 The prototype mirrors this with Docker Compose: one container per deployable unit, so the step to
 Container Apps is a configuration change, not a redesign.
 
-## Open points
+## Left open on purpose
 
 - Existing landscape of the client is assumed, not known. Each box under "Existing landscape" is
   an assumption to confirm in a real project.

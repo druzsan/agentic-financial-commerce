@@ -40,7 +40,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** L3, unlimited delegation (no cap on damage, no proof of what the customer wanted). Overturned if mandates for software agents gain no legal recognition by 2030; then L1 with bundled confirmation is the target
 - **Details:** [04](design/04-autonomy-levels.md)
 
-## D-05 Detection of human intervention — proposed
+## D-05 Detection of human intervention — decided
 
 - **Question:** Who decides that a human must step in, and which human?
 - **Options:** judgement of an LLM · deterministic rules · hybrid
@@ -123,7 +123,7 @@ Status: **decided** = confirmed · **proposed** = recommendation, awaiting confi
 - **Rejected / can overturn:** single mechanism today (none closes the chain). Overturned if verifiable LEI, a supervisory registry or vendor directories become the standard first
 - **Details:** [07](design/07-provider-trust.md)
 
-## D-15 Architecture and deployment — proposed
+## D-15 Architecture and deployment — decided
 
 - **Question:** How is the provider side structured and where does it run?
 - **Options:** separate agent system · agent channel on a shared onboarding core

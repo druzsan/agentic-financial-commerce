@@ -1,6 +1,6 @@
 # 04 — Autonomy levels and client-side safeguards
 
-Status: draft for review · Related decision: D-04
+Status: accepted · Related decision: D-04
 
 Facts are as of 2026-12-01. Items marked (S) come from secondary sources.
 
@@ -110,7 +110,7 @@ What the Fondsgesellschaft contributes:
 - S3 is not built. One conversation covers research and transactions; because of S4 it contains
   no personal data that a fresh context would have to protect.
 
-## Open points
+## Left open on purpose
 
 - Which operations a mandate may cover and with which limits needs a risk assessment with
   compliance.

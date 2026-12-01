@@ -1,6 +1,6 @@
 # Ist-Analyse: opening a securities depot in Germany today
 
-Status: draft for review · State of facts: 2026-12-01
+Status: accepted · State of facts: 2026-12-01
 
 A structured inventory, not a legal analysis. Facts come from the providers' public terms, price
 lists and help pages. Markings: (not verified) = no primary source found; (own assessment) =
