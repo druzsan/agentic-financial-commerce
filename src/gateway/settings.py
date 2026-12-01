@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     """How agents and the wallet reach this gateway."""
     signing_key_label: str | None = None
     """Label of the demo signing key; defaults to the one the trust register expects."""
+    ui_origins: str = "http://localhost:8080,http://localhost:5173"
+    """Addresses of the user interface, comma-separated; only these may call from a browser."""
 
 
 class ProviderInfo(BaseModel):

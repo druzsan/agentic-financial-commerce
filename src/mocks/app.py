@@ -10,13 +10,18 @@ from mocks.backends import DepotSystem, backend_router
 from mocks.register import Register, directory_router, register_router
 from mocks.wallet import Wallet, wallet_router
 
+UI_ORIGINS = "http://localhost:8080,http://localhost:5173"
+
 
 def create_app() -> FastAPI:
     register = Register.from_file(Path(os.environ["MOCKS_REGISTER_FILE"]))
     app = FastAPI(title="Mocks: wallet, trust register, directory, screening, depot system")
-    # The user interface runs in the browser on another port; this is a local demo.
+    # The wallet view runs in the browser on another address; only it may call from there.
     app.add_middleware(
-        CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+        CORSMiddleware,
+        allow_origins=os.environ.get("UI_ORIGINS", UI_ORIGINS).split(","),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
     )
     app.include_router(register_router(register))
     app.include_router(directory_router(Path(os.environ["MOCKS_DIRECTORY_FILE"])))

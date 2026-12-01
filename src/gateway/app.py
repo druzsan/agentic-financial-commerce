@@ -131,9 +131,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
 
     app = FastAPI(title=f"Agent gateway of {provider.name}", lifespan=lifespan)
-    # The back-office views run in the browser on another port; this is a local demo.
+    # The back-office views run in the browser on another address; only they may call from there.
     app.add_middleware(
-        CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+        CORSMiddleware,
+        allow_origins=settings.ui_origins.split(","),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
     )
     for path, server in ((PUBLIC_PATH, public_mcp), (TRANSACTION_PATH, transaction_mcp)):
         # Stateless: every tool call is an independent HTTP request, as in the 2026 protocol.

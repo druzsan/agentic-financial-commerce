@@ -13,6 +13,8 @@ from pydantic import BaseModel
 from artefacts.keys import derive_demo_key, public_key_to_text
 from customer_agent.assistant import Assistant, Reply
 
+UI_ORIGINS = "http://localhost:8080,http://localhost:5173"
+
 
 class Message(BaseModel):
     text: str
@@ -24,9 +26,12 @@ def create_app() -> FastAPI:
     conversations: dict[str, Assistant] = {}
 
     app = FastAPI(title="Customer agent")
-    # The user interface runs in the browser on another port; this is a local demo.
+    # The chat view runs in the browser on another address; only it may call from there.
     app.add_middleware(
-        CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+        CORSMiddleware,
+        allow_origins=os.environ.get("UI_ORIGINS", UI_ORIGINS).split(","),
+        allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["Content-Type"],
     )
 
     @app.get("/agent/key")
