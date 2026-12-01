@@ -1,0 +1,173 @@
+# 08 — Provider-side architecture (Fondsgesellschaft)
+
+Status: draft for review · Related decisions: D-03, D-05, D-10, D-15
+
+## Question
+
+What does the complete system on the side of the Fondsgesellschaft look like, how does it connect
+to the existing landscape, and where does it run?
+
+## Guiding principles
+
+1. **One onboarding core, many channels.** The agent channel is a new entry into the same
+   onboarding and order process that serves website, app and branch. No parallel shadow process.
+2. **Protocol-agnostic core, thin adapters.** Agent protocols change faster than regulation.
+   Nothing in the core knows MCP, A2A or any other protocol.
+3. **No LLM on the transaction path.** State transitions and decisions are deterministic code and
+   rules. An LLM may be added later for content, never for decisions.
+4. **Everything the agent sends is untrusted.** Binding effects come only from artefacts signed
+   by the customer or produced by trusted services.
+5. **Evidence by construction.** Every step writes to an append-only audit trail.
+6. **Buy regulated commodities, build the differentiating core.**
+
+## Logical architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["Customer side"]
+        CA[Customer agent]
+        W[EUDI Wallet / trusted approval UI]
+    end
+
+    subgraph Edge["Edge"]
+        FD[WAF / CDN]
+        APIM[API gateway: rate limits, agent identity]
+    end
+
+    subgraph Adapters["Protocol adapters"]
+        MCP[MCP adapter]
+        A2A[A2A adapter]
+        REST[REST / OpenAPI]
+        FUT[future protocols]
+    end
+
+    subgraph Core["Agent gateway core (build)"]
+        DISC[Discovery and offer service<br/>public, read-only]
+        ONB[Onboarding orchestration]
+        ORD[Order service]
+        POL[Policy engine]
+        MAN[Consent and mandate service]
+        STEP[Step-up service]
+        CASE[Back-office case management]
+        AUD[(Audit and evidence store)]
+    end
+
+    subgraph ACL["Integration layer (anti-corruption layer)"]
+        I1[Depot system adapter]
+        I2[KYC / AML adapter]
+        I3[Partner and CRM adapter]
+        I4[Product data adapter]
+        I5[Document archive adapter]
+    end
+
+    subgraph Existing["Existing landscape"]
+        DEP[Depot / core banking system]
+        KYC[AML and screening system]
+        CRM[CRM, partner bank assignment]
+        PIM[Fund and product data]
+        DMS[Archive / DMS]
+        WEB[Website and app onboarding]
+    end
+
+    subgraph Trust["External trust services (buy)"]
+        IDV[Wallet verifier / ident provider]
+        QTSP[Trust service provider: QES, seals]
+        SCR[PEP and sanctions data]
+    end
+
+    CA --> FD --> APIM --> MCP & A2A & REST
+    MCP & A2A & REST & FUT --> DISC & ONB & ORD
+    WEB --> ONB
+    ONB & ORD --> POL
+    ONB & ORD --> MAN
+    ONB & ORD --> STEP
+    ONB --> CASE
+    ONB & ORD & POL & STEP & CASE --> AUD
+    STEP <--> W
+    STEP --> IDV & QTSP
+    ONB --> I1 & I2 & I3 & I5
+    ORD --> I1
+    DISC --> I4
+    I1 --> DEP
+    I2 --> KYC --> SCR
+    I3 --> CRM
+    I4 --> PIM
+    I5 --> DMS
+```
+
+## Components
+
+| Component | Responsibility | Build / buy |
+| --- | --- | --- |
+| Edge | TLS, WAF, caching of public content, rate limits per agent identity | Buy (cloud service) |
+| Protocol adapters | Translate one agent protocol to core commands and back | Build (small) |
+| Discovery and offer service | Signed provider profile, products, fees, documents, performance data, simulations | Build |
+| Onboarding orchestration | Long-running case: steps, waiting for humans, timeouts, resumption | Build on a bought workflow engine |
+| Order service | Order preparation, cost disclosure, confirmation, execution | Build |
+| Policy engine | Decides `ALLOW`, step-up, review, hand-off, reject; versioned rules | Build rules, buy engine |
+| Consent and mandate service | Stores what the customer authorised, checks every agent action against it | Build |
+| Step-up service | Wallet presentation and signature requests, approval links, notifications | Build on bought trust services |
+| Back-office case management | Work queue for reviews, four-eyes approval | Reuse existing tool if present |
+| Audit and evidence store | Append-only, tamper-evident record of all events and signed artefacts | Build on bought storage |
+| Integration layer | Shields the core from the data models of existing systems | Build |
+
+## Two traffic classes
+
+The public and the transactional surface behave differently and are separated on purpose:
+
+| | Public surface | Transactional surface |
+| --- | --- | --- |
+| Content | Provider profile, products, fees, documents, performance, simulations | Cases, orders, step-ups |
+| Authentication | None, optionally agent identity for rate limits | Bound to a case and to customer authorisation |
+| Volume | High and bursty (agents compare many providers) | Low (bounded by real customers) |
+| Scaling | Cache and CDN, precomputed data | Consistency first |
+| Data | No personal data | Personal data, regulated |
+
+## Persistence options
+
+| Option | Strength | Weakness | Fit |
+| --- | --- | --- | --- |
+| **PostgreSQL** as system of record | ACID, mature, managed everywhere, JSONB for flexible payloads | Workflow logic stays in application code | Prototype and target |
+| **Durable workflow engine** (Temporal, Camunda 8, Azure Durable Functions) | Long-running cases, timers, retries, resumption after failure | New platform to operate or license | Target |
+| **Event sourcing** (append-only log plus projections) | Audit trail is the data model | More complex to query and to evolve | Target, for audit only |
+| **Document database** (Cosmos DB, MongoDB) | Horizontal scale, schema freedom | Weaker transactions; scale not needed for onboarding volumes | Not chosen |
+| **Immutable object storage** (WORM) | Legally robust retention of signed documents | Storage only | Target, for evidence |
+| **Redis** | Nonces, rate limits, cache | Not durable | Target, auxiliary |
+
+Proposal for the prototype: PostgreSQL with a `cases` table for current state and an append-only,
+hash-chained `audit_events` table. The orchestration is an explicit state machine behind an
+interface, so a workflow engine can replace it without touching the core rules.
+
+Open for the target architecture: workflow engine choice.
+
+| | Camunda 8 | Temporal | Azure Durable Functions |
+| --- | --- | --- | --- |
+| Model | BPMN and DMN diagrams | Code | Code |
+| Readable for Fachbereich and audit | Yes | No | No |
+| Presence in German financial services | High | Growing | Tied to Azure |
+| Lock-in | Commercial licence | Open source, optional cloud | Azure only |
+
+## Deployment sketch on Azure
+
+| Concern | Service |
+| --- | --- |
+| Edge | Azure Front Door with WAF, API Management |
+| Compute | Azure Container Apps (or AKS if the client already runs Kubernetes) |
+| Data | Azure Database for PostgreSQL Flexible Server, zone redundant |
+| Messaging | Azure Service Bus |
+| Keys and signing | Key Vault Managed HSM |
+| Evidence | Blob Storage with immutability policy |
+| Observability | Azure Monitor, Application Insights, OpenTelemetry |
+| Regions | Germany West Central, second EU region for disaster recovery |
+
+The prototype mirrors this with Docker Compose: one container per deployable unit, so the step to
+Container Apps is a configuration change, not a redesign.
+
+## Open points
+
+- Existing landscape of the client is assumed, not known. Each box under "Existing landscape" is
+  an assumption to confirm in a real project.
+- Cloud versus on-premises for the depot system itself is out of scope; the integration layer is
+  designed to work with either.
+- Outsourcing and ICT third-party requirements (DORA) apply to every bought component and belong
+  in the roadmap, not in this document.
