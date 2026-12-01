@@ -190,6 +190,12 @@ model adds a short text and cannot alter the figures a customer sees.
 The model is told to propose but to act only on an explicit request. This instruction is a
 convenience, not a control: the control is the mandate.
 
+For an order the agent names neither product nor amount. The next steps it offers are
+sentences with gaps ("Kaufe für … € das Produkt … bei Blau Invest"), and an order without
+exactly one named product is answered with a question, not with a choice of the agent's own.
+A ready-made "buy this product for this amount" would read as a personal recommendation; see
+[02](02-advice-boundary.md).
+
 ## Out of scope
 
 - Real identification, real signatures, real orders.

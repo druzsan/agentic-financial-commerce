@@ -125,7 +125,9 @@ A walk through all four scenarios, and a few things to try:
 2. "Eröffne ein Depot bei Blau Invest". The agent asks for a mandate.
 3. **Wallet:** sign the mandate. Back in the chat, repeat the request: the depot is opened
    without further questions.
-4. Buy for 200 € (inside the mandate, executed at once), then for 900 € (above it).
+4. Buy for 200 € (inside the mandate, executed at once), then for 900 € (above it). The agent
+   offers a sentence to complete, "Kaufe für … € das Produkt … bei Blau Invest": amount and
+   product are yours to fill in, for example the Indexa MSCI World UCITS ETF.
 5. **Wallet:** the provider's approval request appears; approve it. In the chat, ask for the
    status.
 6. Choose the customer Bernd at the top right, give a mandate and open a depot at Blau Invest:
