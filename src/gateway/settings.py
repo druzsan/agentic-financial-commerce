@@ -74,6 +74,9 @@ class Seed(BaseModel):
     about: About
     depot_models: tuple[DepotModel, ...]
     products: tuple[Product, ...]
+    simulation: bool = True
+    """Whether the provider offers the portfolio simulation. Without it, it publishes its
+    conditions and products only."""
 
     def product(self, isin: str) -> Product | None:
         return next((product for product in self.products if product.isin == isin), None)

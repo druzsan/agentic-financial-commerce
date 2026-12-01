@@ -154,6 +154,10 @@ def public_server(
             and tracked_index in (None, product.tracked_index)
         ]
 
+    if not seed.simulation:
+        # The list of tools is what a provider offers: an agent sees that this one is missing.
+        return server
+
     @server.tool()
     @reporting_refusals
     async def simulate_portfolio(positions: list[Position], years: int = 10) -> AttestedSimulation:
