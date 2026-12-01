@@ -64,10 +64,13 @@ in either depot.
 A fund company in the style of both references:
 
 - Own depot-keeping entity within the group.
-- Fund depot with own funds, selected third-party funds and ETFs including an own MSCI World ETF.
+- Fund depot with own funds and index products (MSCI World, MSCI Emerging Markets) of several
+  issuers, without extra depot fee for third-party products.
 - Own digital channel for adults, plus a network of partner banks with customer assignment.
 
-A second fictional provider with different conditions exists only for the comparison scenario.
+The prototype contains two such companies, so that an agent can compare them: Blau Invest
+(modelled on Union Investment) and Rot Invest (modelled on Deka), see
+[10](10-prototype-scope.md).
 
 ## Sources
 
