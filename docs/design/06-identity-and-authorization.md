@@ -119,7 +119,8 @@ Notes:
 ### Today
 
 There is no legally recognised way to give a software agent power of representation. Wallet and
-eIDAS know representation between persons only. Declarations of an agent are attributed to the
+eIDAS know representation between persons only; depot terms likewise know an authorised
+representative, meaning a person. Declarations of an agent are attributed to the
 user under general civil law, and the institution carries the risk of proof. This is the reason
 for the confirmation artefacts: they are that proof.
 
@@ -220,7 +221,8 @@ declared once by the customer and reused, instead of being typed in by an agent.
 - Payouts go only to the reference account, so a compromised agent cannot divert money.
 - Revocation in the wallet takes effect at the next action, because the status is checked each time.
 - The customer is notified after every action.
-- Right of withdrawal for the depot contract concluded at a distance (to verify).
+- Right of withdrawal: 14 days for a depot contract concluded at a distance. It does not cover
+  single purchases, so the budget stays the main limit for orders.
 
 ### What must become true by 2030
 
