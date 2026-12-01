@@ -1,0 +1,63 @@
+# Agentic Commerce im Finanzvertrieb
+
+Concept and prototype for the agent-based opening of a securities depot at a German fund company,
+target picture 2030.
+
+Personal AI agents increasingly research, compare and buy products for their users, including
+regulated financial products. This repository answers the question what a fund company has to
+build so that such agents can find it, trust it, open a depot and buy a fund, without breaking
+regulation and without bypassing the people who have to decide.
+
+**Status:** analysis and design are documented; the prototype is in preparation.
+
+## Line of reasoning
+
+| Step | Question | Result | Document |
+| --- | --- | --- | --- |
+| 1 | How is a depot opened today? | Eleven steps built for a human at a screen; four things are missing for agents | [Ist-Analyse](docs/ist-analyse.md) |
+| 2 | Who is the client? | Fund company with own depots and a network of partner banks | [Client archetype](docs/design/01-client-archetype.md) |
+| 3 | How does an agent reach the provider? | Protocol-neutral core with thin adapters, MCP first; signed machine-readable content instead of an own chatbot | [Agent interfaces](docs/design/03-agent-interfaces.md) |
+| 4 | How does the agent know the provider is real? | Verification against a trust register, visible to the customer in the wallet | [Provider trust](docs/design/07-provider-trust.md) |
+| 5 | How does the customer hand over authority? | A mandate with explicit limits, signed once in the EUDI Wallet | [Identity and authorisation](docs/design/06-identity-and-authorization.md) |
+| 6 | How much may the agent do? | Everything inside the mandate; everything else returns to the customer | [Autonomy levels](docs/design/04-autonomy-levels.md) |
+| 7 | When must a human step in, and who notices? | Deterministic rules on the provider side; three human roles | [Human intervention](docs/design/05-human-intervention.md) |
+| 8 | Where does advice happen? | Not in the agent channel of the provider; hand-off to an advisor | [Advice boundary](docs/design/02-advice-boundary.md) |
+| 9 | What does the system look like? | One onboarding core for all channels, integration layer, Azure | [Architecture](docs/design/08-provider-architecture.md) |
+| 10 | What does it mean for the business? | Options for partner banks and for payments to agent providers | [Business questions](docs/design/09-business-model.md) |
+| 11 | What is built? | Three fictional providers, a customer agent, mocked wallet and registers | [Prototype scope](docs/design/10-prototype-scope.md) |
+
+All decisions with options, criteria and what could overturn them: [decision log](docs/decision-log.md).
+What the work assumes: [assumptions](docs/assumptions.md).
+
+## Three ideas that carry the design
+
+1. **The agent acts, the customer authorises, rules decide.** No language model sits on the
+   transaction path of the provider. Whether an action is allowed is decided by deterministic
+   rules, checked against an artefact the customer signed.
+2. **Everything an agent sends is untrusted.** Authority comes from a signed mandate or a signed
+   confirmation, never from what the agent claims.
+3. **Protocols change, the core stays.** Agent protocols are adapters around a core that knows
+   none of them.
+
+## Scenarios of the prototype
+
+| # | Scenario | What it shows |
+| --- | --- | --- |
+| 1 | The customer asks the agent to compare depots for a savings plan | The agent finds three providers, verifies them, reads their offers and renders a cost comparison and a simulation from their data. No personal data is involved |
+| 2 | The customer issues a mandate with a budget; the agent opens a depot and buys a fund | Identity data and declarations come from the wallet; the provider checks every action against the mandate |
+| 3 | Something needs a human | An order above the budget returns to the customer; a hit in the screening goes to the back office; a warning must be acknowledged by the customer |
+| 4 | Something is wrong | An altered mandate, a skipped step, contradicting data and a look-alike provider are detected and rejected |
+
+The three providers are fictional: Blau Invest and Rot Invest are fund companies with own managed
+funds and partner banks, Grau Broker offers index products only. All figures are synthetic.
+
+## Repository
+
+| Path | Content |
+| --- | --- |
+| `docs/` | Analysis, design documents, decision log, assumptions |
+
+## Language
+
+Documentation and code are in English. Everything a person reads inside the prototype (user
+interface, agent dialogue, provider content) is in German.
