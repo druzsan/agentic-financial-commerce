@@ -15,6 +15,7 @@ services:
 
   # Wallet, trust register, screening and depot system: everything outside the gateway.
   mocks:
+    image: agentic-financial-commerce:local # one image, three commands
     build: .
     command: uvicorn mocks.app:create_app --factory --host 0.0.0.0 --port 8000
     environment:
@@ -23,6 +24,7 @@ services:
       - "8100:8000"
 
   gateway-blau:
+    image: agentic-financial-commerce:local # one image, three commands
     build: .
     command: uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000
     environment:
@@ -41,6 +43,7 @@ services:
   # The scripted customer agent; started on demand:
   #   docker compose run --rm agent
   agent:
+    image: agentic-financial-commerce:local # one image, three commands
     build: .
     command: python -m customer_agent.scripted
     environment:
