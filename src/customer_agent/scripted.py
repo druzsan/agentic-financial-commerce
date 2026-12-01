@@ -102,37 +102,35 @@ async def main(customer: str) -> None:
             case = await call(provider, "open_depot", case_id=case["case_id"])
             say("Anbieter", f"Depot {case['depot_number']} eröffnet.")
 
-            order = await call(
-                provider,
-                "place_order",
-                case_id=case["case_id"],
-                isin=product["isin"],
-                side="buy",
-                amount="200",
-            )
-            say("Anbieter", f"Kauf über 200 €: {order['status']}.")
-
-            order = await call(
-                provider,
-                "place_order",
-                case_id=case["case_id"],
-                isin=product["isin"],
-                side="buy",
-                amount="900",
-            )
-            say("Anbieter", f"Kauf über 900 €: {order['status']}. {' '.join(order['reasons'])}")
+            for amount in ("200", "900"):
+                order = await call(
+                    provider,
+                    "place_order",
+                    case_id=case["case_id"],
+                    isin=product["isin"],
+                    side="buy",
+                    amount=amount,
+                )
+                say(
+                    "Anbieter",
+                    f"Kauf über {amount} €: {order['status']}. {' '.join(order['reasons'])}",
+                )
 
             # --- the provider asked the customer directly; the customer decides in the wallet ---
             requests = await as_customer(
                 wallet, "GET", f"/customers/{customer}/confirmation-requests"
             )
-            pending = next(r for r in requests if r["status"] == "pending")
-            say("Wallet", f"Freigabeanfrage von {pending['provider_name']}: {pending['summary']}")
-            await as_customer(wallet, "POST", f"/confirmation-requests/{pending['id']}/approval")
-            say("Kunde", "In der Wallet freigegeben.")
-
-            order = await call(provider, "get_order", order_id=order["order_id"])
-            say("Anbieter", f"Kauf über 900 €: {order['status']}.")
+            for pending in (r for r in requests if r["status"] == "pending"):
+                say(
+                    "Wallet",
+                    f"Freigabeanfrage von {pending['provider_name']}: {pending['summary']}",
+                )
+                await as_customer(
+                    wallet, "POST", f"/confirmation-requests/{pending['id']}/approval"
+                )
+                say("Kunde", "In der Wallet freigegeben.")
+                order = await call(provider, "get_order", order_id=pending["subject_id"])
+                say("Anbieter", f"{pending['summary']}: {order['status']}.")
 
         for note in await as_customer(wallet, "GET", f"/customers/{customer}/notifications"):
             say("Wallet", f"{note['provider_name']}: {note['message']}")
