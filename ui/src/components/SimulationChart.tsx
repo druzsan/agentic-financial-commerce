@@ -1,4 +1,11 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { euro, month, whole } from '../format.ts'
 import type { SimulationEntry } from '../types.ts'
 
@@ -10,6 +17,8 @@ const RIGHT = 150
 const TOP = 26
 const BOTTOM = 28
 const LABEL_HEIGHT = 15
+/** Distance between crosshair and tooltip, in pixels. */
+const TOOLTIP_GAP = 12
 /** Lines are named at their ends only if they are few and their names short. */
 const MOST_END_LABELS = 4
 const LONGEST_END_LABEL = 22
@@ -32,6 +41,29 @@ function niceStep(maximum: number): number {
   const magnitude = 10 ** Math.floor(Math.log10(rough))
   const factor = [1, 2, 5, 10].find((candidate) => candidate * magnitude >= rough) ?? 10
   return factor * magnitude
+}
+
+/**
+ * The readout next to the crosshair. It is as wide as its content, stands on the side of the
+ * crosshair that has room for it, and never leaves the plot. `at` is the crosshair's position
+ * as a share of the plot's width.
+ */
+function Tooltip({ at, children }: { at: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tooltip = box.current
+    if (!tooltip?.parentElement) return
+    const plot = tooltip.parentElement.clientWidth
+    const crosshair = at * plot
+    const fitsRight = crosshair + TOOLTIP_GAP + tooltip.offsetWidth <= plot
+    const left = fitsRight ? crosshair + TOOLTIP_GAP : crosshair - TOOLTIP_GAP - tooltip.offsetWidth
+    tooltip.style.left = `${Math.max(0, Math.min(left, plot - tooltip.offsetWidth))}px`
+  })
+  return (
+    <div ref={box} className="tooltip">
+      {children}
+    </div>
+  )
 }
 
 /**
@@ -183,10 +215,7 @@ export function SimulationChart({ entries }: { entries: SimulationEntry[] }) {
         </svg>
 
         {hovered !== null && (
-          <div
-            className={`tooltip ${hovered > points / 2 ? 'left-of-pointer' : ''}`}
-            style={{ left: `${(x(hovered) / WIDTH) * 100}%` }}
-          >
+          <Tooltip at={x(hovered) / WIDTH}>
             <div className="tooltip-title">{month(drawn[0].series[hovered].month)}</div>
             {drawn.map((entry) => (
               <div key={entry.label} className="tooltip-row">
@@ -200,7 +229,7 @@ export function SimulationChart({ entries }: { entries: SimulationEntry[] }) {
               <strong>{euro(paidIn[hovered])}</strong>
               <span>Einzahlungen</span>
             </div>
-          </div>
+          </Tooltip>
         )}
       </div>
     </figure>

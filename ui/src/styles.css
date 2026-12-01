@@ -460,7 +460,8 @@ table.figures td {
 
 .wash-key {
   display: inline-block;
-  width: 1rem;
+  flex: none;
+  width: 1.4rem;
   height: 0.6rem;
   background: rgba(27, 31, 36, 0.1);
 }
@@ -469,7 +470,8 @@ table.figures td {
   position: relative;
 }
 
-.plot svg {
+/* Only the chart itself; the tooltip inside the plot holds small line keys. */
+.plot > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -521,19 +523,23 @@ table.figures td {
 .tooltip {
   position: absolute;
   top: 0.5rem;
-  transform: translateX(0.75rem);
+  left: 0;
+  /* As wide as its content, wherever it stands; the position is set next to the crosshair. */
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0.5rem 0.7rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   font-size: 0.85rem;
-  white-space: nowrap;
   pointer-events: none;
 }
 
-.tooltip.left-of-pointer {
-  transform: translateX(calc(-100% - 0.75rem));
+.tooltip-row strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tooltip-title {
