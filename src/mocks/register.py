@@ -1,10 +1,15 @@
-"""Mock of the trust register: who is licensed, under which name, domain and key."""
+"""Mock of the trust register: who is licensed, under which name, domain and key.
+
+Also a mock of a directory in which agents find providers. Unlike the register, a directory is
+not trustworthy: anyone can be listed there under any name.
+"""
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from artefacts.keys import derive_demo_key, public_key_to_text
 from artefacts.provider_profile import LicenceStatus, RegisterEntry
@@ -51,5 +56,22 @@ def register_router(register: Register) -> APIRouter:
         if entry is None:
             raise HTTPException(404, "not registered")
         return entry
+
+    return router
+
+
+class Listing(BaseModel):
+    name: str
+    endpoint: str
+
+
+def directory_router(path: Path) -> APIRouter:
+    router = APIRouter(tags=["directory"])
+    entries = [Listing.model_validate(entry) for entry in json.loads(path.read_text())]
+
+    @router.get("/directory")
+    async def list_entries() -> list[Listing]:
+        """Where agents find providers. Listed names and addresses are unverified."""
+        return entries
 
     return router
