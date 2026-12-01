@@ -115,19 +115,56 @@ Notes:
 
 ## Delegation to an agent
 
+### Today
+
 There is no legally recognised way to give a software agent power of representation. Wallet and
 eIDAS know representation between persons only. Declarations of an agent are attributed to the
 user under general civil law, and the institution carries the risk of proof. This is the reason
 for the confirmation artefacts: they are that proof.
 
-Emerging building blocks to watch: mandate credentials of AP2 (now at the FIDO Alliance) and the
-wallet specification for transaction confirmation and e-mandates in payments.
+Emerging building blocks: mandate credentials of AP2 (now at the FIDO Alliance) and the wallet
+specification for transaction confirmation and e-mandates in payments.
+
+### Scenarios towards 2030
+
+These are assumptions about a plausible development, not forecasts.
+
+| | Scenario | How it works | Builds on | What still has to happen |
+| --- | --- | --- | --- | --- |
+| D1 | **Confirmation per act** | The customer confirms every binding act separately | Available with eID and provider app | Nothing |
+| D2 | **Bundled confirmation** | The agent prepares the complete application. The customer approves once in the wallet: release of identity data, declarations, signature of the application, first order | Wallet identification and signature, confirmation of transaction data | Wallet signature function; combined request in one interaction |
+| D3 | **Mandate** | The customer signs a mandate in the wallet: provider, operation types, product list, limits, validity, bound to the agent's key. The agent presents it with each action; the provider checks every action against it. Revocable; the customer is informed after each action | Mandate credentials, e-mandates of the wallet | Standard mandate format; acceptance as proof of the customer's will; liability rules |
+| D4 | **Delegation at the provider** | An existing customer grants the agent scoped access on the provider's consent screen (read, restricted, full) | OAuth; in use today at Scalable Capital | Nothing; only for existing customers, per provider |
+| D5 | **Licensed operator as representative** | The customer gives power of attorney to the company that operates the agent. That company is licensed and liable; the wallet holds the proof of representation | Representation between persons, as with asset managers today | Agent operators obtain licences; proof of representation in the wallet |
+| D6 | **Reusable identification** | The wallet holds a proof "identified by bank X"; the new provider relies on it | Reliance on third parties in anti-money-laundering law | Scheme and liability between institutions |
+
+Assessment:
+
+- **D1** is the baseline for 2027 and remains the fallback.
+- **D2** is the most likely next step. It needs no new legal concept: the customer still performs
+  every binding act, only in one interaction instead of many.
+- **D3** is the step to real autonomy for operations after the opening. It reuses the same
+  check as D1 and D2: an action is valid only with a matching signed artefact.
+- **D4** complements D3 for existing customers and works already.
+- **D5** is legally the most conventional route to full delegation, but depends on business
+  decisions of the agent vendors.
+- **D6** is independent of the others and can be combined with any of them.
+
+Assumed sequence: D1 from 2027, D2 from 2028, D3 by 2030.
+
+### Selected for the demo
+
+- **D2 for the depot opening and the first order:** one approval screen that lists everything
+  the customer releases and signs.
+- **D3 for later purchases** as optional extension: a mandate with product list and monthly
+  budget. It adds a manipulation case, an order beyond the mandate.
 
 ## Decision
 
 1. Wallet first, with eID and VideoIdent as fallbacks behind one identification interface.
 2. Declarations are confirmed by the customer, never taken from the agent alone.
-3. Every binding act requires a signed confirmation bound to the content.
+3. Every binding act requires a signed artefact bound to the content: a confirmation (D1, D2) or
+   a mandate (D3).
 4. The appropriateness check always runs in the agent channel.
 
 What would overturn this: the wallet roll-out fails or is delayed by years (then eID and
@@ -138,6 +175,7 @@ transactions.
 
 - Mock wallet with scripted personas: returns signed identity data and signed confirmations
   (Ed25519).
+- One bundled approval for opening and first order (D2).
 - Content hash, one-time value and expiry are verified by the gateway.
 - Manipulation cases: confirmation reused for a changed order, expired confirmation, data
   contradicting the identity.
