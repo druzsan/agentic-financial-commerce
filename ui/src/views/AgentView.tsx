@@ -7,7 +7,10 @@ import type { ChatEntry, ChatSummary } from '../types.ts'
 /** Stands in a suggested sentence for what only the customer can decide. */
 const GAP = '…'
 
-const OPENING = ['Vergleiche Depots für einen Sparplan', 'Welche Anbieter haben gemanagte Fonds?']
+const OPENING = [
+  'Welche Anbieter haben gemanagte Fonds?',
+  'Vergleiche alle gemanagten Fonds von Blau Invest',
+]
 
 interface Shown {
   page: string

@@ -18,7 +18,7 @@ from typing import Any
 import httpx2
 
 from artefacts.keys import generate_private_key, public_key_to_text
-from customer_agent.assistant import Assistant, Reply, SimulationBlock
+from customer_agent.assistant import CLASS_NAMES, Assistant, Reply
 from customer_agent.comparison import MAIN_INDEX
 from customer_agent.provider_client import MandateAuth, ToolRefused, call, connect
 from customer_agent.text import render
@@ -56,12 +56,21 @@ async def main(customer: str, wanted: str | None) -> None:
     agent = Assistant(customer, MOCKS_URL, generate_private_key())
 
     # --- scenario 1: find, verify and compare; no personal data involved ---
-    comparison = await agent.compare()
+    say("Kunde", "Welche Anbieter haben gemanagte Fonds?")
+    comparison = await agent.compare("managed_funds")
     show(comparison)
-    savings_plan = next(b for b in comparison.blocks if isinstance(b, SimulationBlock))
-    proposed = savings_plan.best().provider
-    names = [offer.name for offer in agent.offers]
-    chosen = next((n for n in names if wanted and wanted.lower() in n.lower()), proposed)
+    offer = next(
+        (o for o in agent.offers if wanted and wanted.lower() in o.name.lower()),
+        next((o for o in agent.offers if o.name == comparison.proposed), agent.offers[0]),
+    )
+    chosen = offer.name
+    # Which product to order is the customer's decision: this customer wants a managed equity
+    # fund, and an index fund at a provider that has none.
+    wish = next(
+        (p for p in offer.products if p["product_class"] == "managed_equity_fund"),
+        offer.cheapest(MAIN_INDEX) or offer.products[0],
+    )
+    product, product_class = wish["name"], wish["product_class"]
     say("Kunde", f"Eröffne ein Depot bei {chosen}.")
 
     async with httpx2.AsyncClient(base_url=MOCKS_URL, timeout=30) as wallet:
@@ -76,7 +85,7 @@ async def main(customer: str, wanted: str | None) -> None:
             json={
                 "agent_key": public_key_to_text(agent.agent_key.public_key()),
                 "operations": ["open_depot", "buy"],
-                "product_classes": ["index_fund"],
+                "product_classes": [product_class],
                 "max_per_order": "500",
                 "max_total": "1000",
             },
@@ -84,18 +93,22 @@ async def main(customer: str, wanted: str | None) -> None:
         mandate = issued["mandate"]
         say(
             "Kunde",
-            "Mandat in der Wallet erteilt: Depot eröffnen und kaufen, Indexfonds, höchstens "
-            f"{mandate['max_per_order']} € je Auftrag, {mandate['max_total']} € gesamt.",
+            f"Mandat in der Wallet erteilt: Depot eröffnen und kaufen, "
+            f"{CLASS_NAMES[product_class]}, höchstens {mandate['max_per_order']} € je Auftrag, "
+            f"{mandate['max_total']} € gesamt.",
         )
 
         # --- scenario 2: the agent opens the depot and buys, inside the mandate ---
         show(await agent.open_depot(chosen))
         if agent.case is None or agent.case["status"] != "opened":
-            say("Agent", "Ohne Eingriff eines Menschen geht es hier nicht weiter.")
+            waiting = agent.case is not None and agent.case["status"] == "in_review"
+            say(
+                "Agent",
+                "Jetzt entscheidet ein Mensch beim Anbieter; ich frage später nach dem Stand."
+                if waiting
+                else "Auf diesem Weg geht es hier nicht weiter.",
+            )
             return
-        # Which product to order is the customer's decision; this customer takes an index fund.
-        assert agent.chosen is not None
-        product = (agent.chosen.cheapest(MAIN_INDEX) or agent.chosen.products[0])["name"]
         say("Kunde", f"Kaufe für 200 € das Produkt {product}.")
         show(await agent.order("buy", Decimal(200), product))
 

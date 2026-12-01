@@ -188,7 +188,7 @@ async def test_one_product_is_compared_across_depots_in_the_providers_colours(
         "Rot Invest",
         "Grau Broker",
     ]
-    assert simulation.title == "Sparplan 100 € monatlich, 10 Jahre: WORLD in jedem Depot"
+    assert simulation.title == "Sparplan 100 € monatlich, 10 Jahre: WORLD im Depotvergleich"
 
 
 async def test_products_of_one_index_are_compared_inside_one_depot(agent: Assistant) -> None:

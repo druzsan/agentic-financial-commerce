@@ -752,7 +752,7 @@ def _subject(chart: list[Line]) -> str:
             else f"Produkte bei {provider}"
         )
     if len(products) == 1:
-        return f"{next(iter(products))} in jedem Depot"
+        return f"{next(iter(products))} im Depotvergleich"
     return "Produkte im Vergleich"
 
 

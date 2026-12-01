@@ -18,7 +18,7 @@ export function WalletView({ customer }: { customer: string }) {
   }))
 
   const [operations, setOperations] = useState(['open_depot', 'buy'])
-  const [classes, setClasses] = useState(['index_fund'])
+  const [classes, setClasses] = useState(['managed_equity_fund'])
   const [perOrder, setPerOrder] = useState('500')
   const [total, setTotal] = useState('1000')
   const [days, setDays] = useState(30)
