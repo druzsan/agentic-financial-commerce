@@ -162,6 +162,8 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 | One-off orders and savings plans | One-off purchases and sales |
 | Wallet presents signed credentials | The wallet mock returns the data over its interface |
 | Durable workflow engine | Explicit state machine, state in the database |
+| State change and audit event in one transaction | Separate transactions per storage call |
+| Keys in a hardware module, certificates from the register | Demo keys derived from fixed labels |
 
 ## Out of scope
 

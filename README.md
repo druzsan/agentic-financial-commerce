@@ -8,8 +8,10 @@ regulated financial products. This repository answers the question what a fund c
 build so that such agents can find it, trust it, open a depot and buy a fund, without breaking
 regulation and without bypassing the people who have to decide.
 
-**Status:** analysis and design are documented. The core of the provider side is implemented
-and tested; protocol adapter, mocks, customer agent and user interface follow.
+**Status:** analysis and design are documented. One provider runs end to end in Docker Compose:
+gateway with MCP and PostgreSQL, mocked wallet and registers, and a scripted customer agent.
+Further providers with comparison and simulation, the user interface and the agent with a
+language model follow.
 
 ## Line of reasoning
 
@@ -61,6 +63,11 @@ funds and partner banks, Grau Broker offers index products only. All figures are
 | `src/gateway/domain/` | Processes as state machines, policy engine with the rule set, audit trail |
 | `src/gateway/application/` | Use cases: authorisation, depot opening, orders |
 | `src/gateway/ports.py` | Interfaces to storage, wallet, screening and depot system |
+| `src/gateway/adapters/` | MCP tools for agents, REST for wallet and back office, PostgreSQL, HTTP clients |
+| `src/gateway/app.py` | Where everything is wired together |
+| `src/mocks/` | Stand-ins: wallet, trust register, screening, depot system; scripted personas |
+| `src/customer_agent/` | The customer's side: provider verification, MCP client, scripted run |
+| `seed/` | What makes a gateway instance a specific provider |
 | `tests/` | Rules, processes and end-to-end scenarios against the core |
 
 ## Reading the code
@@ -72,6 +79,40 @@ A good order to read the core:
 3. `src/gateway/domain/rules.py`: every rule with its consequence and basis.
 4. `src/gateway/application/onboarding.py` and `orders.py`: how a request is checked, decided and recorded.
 5. `tests/gateway/test_scenarios.py`: the scenarios, including the manipulation attempts.
+6. `src/gateway/adapters/mcp_tools.py`: the same use cases as tools for agents.
+7. `src/customer_agent/scripted.py`: the whole chain from the agent's point of view.
+
+## Running the prototype
+
+Requires Docker with Compose.
+
+```sh
+docker compose up -d --build
+docker compose run --rm agent
+```
+
+The second command runs the scripted agent for the customer Anna: mandate, verification of the
+provider, depot opening, a purchase inside the mandate and one above it that the customer
+approves in the wallet. Other customers take other paths:
+
+```sh
+docker compose run --rm agent python -m customer_agent.scripted bernd   # review by the back office
+docker compose run --rm agent python -m customer_agent.scripted clara   # appropriateness warning
+docker compose run --rm agent python -m customer_agent.scripted dana    # rejected
+```
+
+What the provider side looks like while this runs:
+
+| Address | Content |
+| --- | --- |
+| http://localhost:8001/docs | REST interface of the gateway: wallet callbacks, back office, audit |
+| http://localhost:8001/backoffice/cases?status=in_review | Cases waiting for the back office |
+| http://localhost:8001/audit/{case_id} | Audit trail of a case with the result of the chain check |
+| http://localhost:8100/docs | The mocks: wallet, trust register, screening, depot system |
+
+Agents reach the gateway through two MCP endpoints: `/public/mcp` without authority, and
+`/transactions/mcp`, where every request carries the mandate and a fresh agent proof in HTTP
+headers.
 
 ## Running the tests
 
@@ -81,6 +122,13 @@ Requires the tool versions in `.tool-versions` (Python and uv).
 uv sync
 uv run pytest
 uv run ruff check . && uv run mypy
+```
+
+The storage adapters are tested against the PostgreSQL of Docker Compose:
+
+```sh
+docker compose up -d postgres
+TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/postgres uv run pytest
 ```
 
 ## Language
