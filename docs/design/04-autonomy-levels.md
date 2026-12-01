@@ -15,22 +15,23 @@ protects the customer's data while the agent works?
 | --- | --- | --- | --- |
 | L0 | **Inform** | Finds and verifies providers, reads offers, compares | Nothing; no personal data leaves the agent |
 | L1 | **Prepare** (conservative) | Prefills applications and orders, tracks the case | Performs every binding act personally |
-| L2 | **Mandate** (progressive) | Executes low-risk operations inside a mandate signed by the customer | Signs the mandate once, is informed afterwards, can revoke |
-| L3 | **Full delegation** | Opens the depot including identification and signature | Nothing |
+| L2 | **Mandate** (progressive, target for 2030) | Acts inside a mandate with explicit limits signed by the customer: opens the depot, buys, sells if listed | Signs the mandate once, is informed afterwards, can revoke; steps in outside the limits |
+| L3 | **Unlimited delegation** | Everything, without limits | Nothing |
 
 ### Who performs which act
 
 | Act | L1 | L2 | L3 |
 | --- | --- | --- | --- |
 | Compare providers and products | Agent | Agent | Agent |
-| Prefill data | Agent | Agent | Agent |
-| Identification | Customer | Customer | Agent |
-| Declarations (tax, PEP, experience) | Customer confirms | Customer confirms | Agent |
-| Contract signature | Customer | Customer | Agent |
-| First order | Customer confirms | Customer confirms | Agent |
-| Change savings plan rate within a limit | Customer confirms | Agent | Agent |
-| Further purchases from an approved list within a budget | Customer confirms | Agent | Agent |
-| Sale, change of reference account, transfer of the depot | Customer confirms | Customer confirms | Agent |
+| Identification | Customer | Wallet releases identity data under the mandate | Agent |
+| Declarations (tax, PEP, experience) | Customer confirms | From the customer-signed profile in the wallet | Agent |
+| Contract | Customer signs | Concluded on the basis of the signed mandate | Agent |
+| Orders within the budget | Customer confirms | Agent | Agent |
+| Orders above the budget, operations not listed | Customer confirms | Customer confirms | Agent |
+| Acknowledging a warning, changing the reference account, changing the mandate | Customer | Customer | Agent |
+
+The mandate and its legal preconditions are described in
+[06](06-identity-and-authorization.md).
 
 ### Assessment
 
@@ -38,24 +39,25 @@ protects the customer's data while the agent works?
 | --- | --- | --- |
 | L0 | Today | None |
 | L1 | Today with eID, better with the wallet from 2027 | None in principle |
-| L2 | Technically today; legally for clearly bounded operations | No standard mandate format; liability; discretionary decisions of the agent touch licensable activities of its provider, see [02](02-advice-boundary.md) |
-| L3 | Not in sight | Identification is tied to the person; a qualified signature requires sole control of the signatory; no recognised representation by software |
+| L2 | Technically today; legally by 2030 under the assumptions in [06](06-identity-and-authorization.md) | Mandates for software agents in the wallet; acceptance by supervisors; liability rule; standard format |
+| L3 | Not in sight, not desirable | No limit on damage; no artefact that proves what the customer wanted |
 
 Market reference: Scalable Capital offers agents read-only, restricted and full permission levels,
 with orders approved in its own app. That corresponds to L0 and L1.
 
 ## Decision
 
-1. The prototype implements **L0 and L1**.
-2. The architecture is built so that **L2 needs no new mechanism**. At L1 every action is checked
-   against a confirmation for exactly this action. At L2 it is checked against a mandate. A
-   mandate is a confirmation with a wider scope: operation types, limits, validity, revocation.
+1. The prototype implements **L0 and L2**, with L1 as the step-up path for everything outside the
+   mandate.
+2. **L1 and L2 use one mechanism.** Every action is checked against a signed artefact: at L1 a
+   confirmation for exactly this action, at L2 a mandate. A mandate is a confirmation with a
+   wider scope: operations, limits, validity, revocation.
 3. **L3 is not planned.** It is listed to show where the boundary is and why.
 
-What would overturn this: a legally recognised mandate or representation attestation for software
-agents in the EUDI ecosystem, or supervisory rules on agent autonomy in financial services. The
-EU proposal on consumer-set autonomy levels for automated contracting tools excludes financial
-services so far (S).
+What would overturn this: supervisory rules on agent autonomy in financial services that are
+narrower than the mandate, or no legal recognition of mandates for software agents by 2030 (then
+L1 with bundled confirmation is the target). The EU proposal on consumer-set autonomy levels for
+automated contracting tools excludes financial services so far (S).
 
 ## Privacy-preserving techniques
 
@@ -99,15 +101,15 @@ What the Fondsgesellschaft contributes:
 
 - Customer agent in two phases:
   1. **Research session:** public tools of all providers; no customer data in context.
-  2. **Transaction session:** new context, only the verified provider's transactional tools, the
-     customer profile, no other tools. Returns a short structured result.
-- Identity data and confirmations go from the mock wallet to the gateway; the agent sees
-  references and status only.
+  2. **Transaction session:** new context, only the verified provider's transactional tools and
+     the mandate, no other tools. Returns a short structured result.
+- Identity data, customer profile and confirmations go from the mock wallet to the gateway; the
+  agent sees references and status only.
 
 ## Open points
 
-- Catalogue of L2 operations and their limits needs a risk assessment with compliance.
-- Notification and revocation channel for mandates.
+- Which operations a mandate may cover and with which limits needs a risk assessment with
+  compliance.
 
 ## Sources
 

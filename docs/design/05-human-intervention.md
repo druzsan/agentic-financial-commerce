@@ -46,17 +46,22 @@ Every step of a case is evaluated and yields exactly one outcome:
 
 ## Scenario catalogue
 
-### Customer step-ups (client side)
+### Customer acts (client side)
 
-| ID | Trigger | Why the agent cannot do it | Prototype |
-| --- | --- | --- | --- |
-| C1 | Identification | GwG identification is tied to the person | yes (mock wallet) |
-| C2 | Tax self-certification (Steuer-ID, CRS/FATCA) | Declaration of facts by the customer | yes |
-| C3 | Knowledge and experience (Angemessenheit) | Must reflect the customer, agent may only prefill | yes |
-| C4 | Contract signature (QES) | Willenserklärung of the customer | yes (mock) |
-| C5 | Order confirmation | Binding order; conservative autonomy level | yes |
-| C6 | SEPA-Lastschriftmandat for the reference account | Payment mandate of the customer | folded into C4 |
-| C7 | Angemessenheit warning: product not appropriate | The warning must reach the customer, not only the agent | yes |
+In the target design a mandate signed by the customer covers C1–C6 within its limits, see
+[06](06-identity-and-authorization.md). A step-up happens when an act is not covered.
+
+| ID | Act | Why the agent cannot do it alone | With a mandate | Prototype |
+| --- | --- | --- | --- | --- |
+| C1 | Identification | GwG identification is tied to the person | Wallet releases identity data under the mandate | yes (mock wallet) |
+| C2 | Tax self-certification (Steuer-ID, CRS/FATCA) | Declaration of facts by the customer | From the customer-signed profile | yes |
+| C3 | Knowledge and experience (Angemessenheit) | Must reflect the customer | From the customer-signed profile | yes |
+| C4 | Contract | Willenserklärung of the customer | Covered if the mandate lists depot opening | yes |
+| C5 | Order | Binding order | Covered up to the budget | yes |
+| C6 | SEPA-Lastschriftmandat for the reference account | Payment mandate of the customer | Reference account from the profile | folded into C4 |
+| C7 | Angemessenheit warning: product not appropriate | The warning must reach the customer, not only the agent | Never covered | yes |
+| C8 | Order above the budget, operation not listed (for example a sale) | Outside what the customer authorised | Step-up | yes |
+| C9 | Change of the reference account | Payout path, highest fraud risk | Never covered | rule only |
 
 ### Back-office reviews (provider side)
 
@@ -70,7 +75,7 @@ Every step of a case is evaluated and yields exactly one outcome:
 | P6 | Minor (Junior-Depot, two legal guardians) | `REJECT`, pointer to branch | rule only |
 | P7 | Acting for a third party (wirtschaftlich Berechtigter differs) | `MANUAL_REVIEW` | no |
 | P8 | Order size implausible against declared finances | `MANUAL_REVIEW` | no |
-| P9 | Anomalous agent behaviour: skipped steps, replayed or forged confirmations, high velocity | `REJECT`, security event | yes |
+| P9 | Anomalous agent behaviour: skipped steps, altered mandate, replayed or forged confirmations, high velocity | `REJECT`, security event | yes |
 
 ### Advisor hand-offs
 
@@ -81,7 +86,7 @@ Every step of a case is evaluated and yields exactly one outcome:
 
 ## Selected for the prototype
 
-- Customer side: C1–C5 on the happy path, C7 as visible escalation.
+- Customer side: C1–C5 covered by a mandate on the happy path; C7 and C8 as visible escalations.
 - Provider side: P1 as back-office escalation, P5 and P9 as manipulation cases, P3/P6 as plain rules.
 - Advisor: A1 as a structured response without a real advisor workflow.
 

@@ -105,11 +105,12 @@ Notes:
 
 - The agent never holds credentials of the customer. It receives a token that is valid for one
   case only.
-- Every binding act produces a **confirmation artefact** signed on the customer's side. It
-  contains: who confirmed, which case or order, a hash of the exact content, a one-time value and
-  an expiry time.
-- The provider accepts an action only if the artefact is valid and the hash matches the current
-  content. An agent can neither change the content after approval nor reuse an old approval.
+- Every binding act is backed by an artefact signed on the customer's side: a **mandate** that
+  covers it (see the target design below) or a **confirmation** for exactly this act.
+- A confirmation contains: who confirmed, which case or order, a hash of the exact content, a
+  one-time value and an expiry time.
+- The provider accepts an action only if the artefact is valid and matches the action. An agent
+  can neither change the content after approval nor reuse an old approval.
 - The confirmation is shown to the customer by a trusted screen (wallet or provider page), not by
   the agent. What the customer sees is what gets signed.
 
@@ -152,33 +153,115 @@ Assessment:
 
 Assumed sequence: D1 from 2027, D2 from 2028, D3 by 2030.
 
+## Target design 2030: the wallet mandate
+
+This is a design for the target picture. It combines building blocks that exist or are announced
+and states what must still become true. It is not current law.
+
+**Idea:** the customer authorises the agent once, in the wallet, with explicit limits. Everything
+inside the limits happens without further interaction. Everything outside comes back to the
+customer.
+
+### What the wallet holds
+
+| Item | Issued by | Content |
+| --- | --- | --- |
+| Identity data | State | Name, date of birth, nationality, address |
+| Customer profile (Kundenprofil) | Customer, self-declared and signed | Tax ID, tax residency, PEP self-declaration, acting on own account, knowledge and experience per product class, reference account |
+| Mandate (Mandat) | Customer, with qualified signature | See below |
+
+The customer profile closes the gap described above: the data the state does not deliver is
+declared once by the customer and reused, instead of being typed in by an agent.
+
+### Content of a mandate
+
+| Field | Example |
+| --- | --- |
+| Agent | Public key of the customer's agent |
+| Operations | Open depot, buy; sell only if listed |
+| Providers | Any provider verified through the trust register, or a named list |
+| Products | Product classes, for example index funds and managed funds |
+| Budget | Maximum per order, per month and in total |
+| Data release | Identity data and customer profile to providers in scope, for the purpose of opening a depot |
+| Validity | End date; revocable at any time |
+
+### How the provider uses it
+
+1. The agent presents the mandate and signs each request with the agent key named in it.
+2. The provider verifies signature, validity, revocation status, agent key, and that it is in scope.
+3. The provider requests identity data and customer profile from the wallet, referring to the
+   mandate. The wallet releases them without interaction because the mandate covers it, and
+   notifies the customer.
+4. The policy engine checks every action against the mandate: operation, product class, budget
+   used so far.
+5. Inside the mandate: `ALLOW`. Outside: `CUSTOMER_STEP_UP`, a confirmation for exactly this action.
+6. The customer is notified of every executed action.
+
+### Why one artefact can carry identification, declarations and contract
+
+| Need | Covered by |
+| --- | --- |
+| Identification | A qualified signature is already an accepted means of identification. The signed mandate together with the identity data from the wallet identifies the customer |
+| Declarations | Come from the customer-signed profile, not from the agent. The provider checks how old the profile is |
+| Contract | The mandate is the customer's signed declaration that the agent may conclude a depot contract of this kind. The provider keeps it as proof |
+| Orders | Covered up to the budget; the provider keeps count |
+
+### Never covered by a mandate
+
+- Issuing or extending a mandate.
+- Acknowledging a warning, for example from the appropriateness check.
+- Changing the reference account.
+- Anything above the limits or outside the listed operations.
+- Cases in manual review; these stay with the back office.
+
+### Safety nets
+
+- The budget caps the possible damage.
+- Payouts go only to the reference account, so a compromised agent cannot divert money.
+- Revocation in the wallet takes effect at the next action, because the status is checked each time.
+- The customer is notified after every action.
+- Right of withdrawal for the depot contract concluded at a distance (to verify).
+
+### What must become true by 2030
+
+| Assumption | Closest existing building block |
+| --- | --- |
+| Wallets support mandates for software agents and release data under a mandate | Representation between persons in the wallet; mandate credentials of AP2; e-mandates for payments |
+| Supervisors accept identification through a qualified signature plus wallet data without a live interaction per provider | Qualified signature as identification means; wallet added to the GwG |
+| A liability rule: actions inside the mandate bind the customer, actions outside are the provider's risk | General civil law on attribution; payment law as model |
+| A standard mandate format | AP2 at the FIDO Alliance, wallet specifications |
+
 ### Selected for the demo
 
-- **D2 for the depot opening and the first order:** one approval screen that lists everything
-  the customer releases and signs.
-- **D3 for later purchases** as optional extension: a mandate with product list and monthly
-  budget. It adds a manipulation case, an order beyond the mandate.
+- **D3 is the base:** the customer issues a mandate with a budget in the wallet; the agent opens
+  the depot and buys within it.
+- **Confirmation per act is the step-up path:** an order above the budget, a sale not covered by
+  the mandate or a warning produce an approval request in the wallet.
 
 ## Decision
 
-1. Wallet first, with eID and VideoIdent as fallbacks behind one identification interface.
-2. Declarations are confirmed by the customer, never taken from the agent alone.
-3. Every binding act requires a signed artefact bound to the content: a confirmation (D1, D2) or
-   a mandate (D3).
+1. The EUDI Wallet is the base for identity, customer profile and mandate. eID and VideoIdent
+   remain fallbacks behind one identification interface for the years before.
+2. Declarations come from the customer, through the signed profile or a confirmation, never from
+   the agent alone.
+3. Every binding act requires a signed artefact: a mandate that covers it or a confirmation
+   bound to its content.
 4. The appropriateness check always runs in the agent channel.
 
 What would overturn this: the wallet roll-out fails or is delayed by years (then eID and
-provider-app confirmation become the anchor), or supervisors publish rules for agent-originated
-transactions.
+provider-app confirmation become the anchor), supervisors reject identification without a live
+interaction (then the mandate covers orders only and the opening needs one approval), or
+supervisors publish own rules for agent-originated transactions.
 
 ## Prototype
 
-- Mock wallet with scripted personas: returns signed identity data and signed confirmations
-  (Ed25519).
-- One bundled approval for opening and first order (D2).
-- Content hash, one-time value and expiry are verified by the gateway.
-- Manipulation cases: confirmation reused for a changed order, expired confirmation, data
-  contradicting the identity.
+- Mock wallet with scripted personas: holds identity data and customer profile, issues signed
+  mandates and signed confirmations (Ed25519), releases data under a mandate, shows approval
+  requests and notifications.
+- The gateway verifies mandate signature, agent key, scope, budget and revocation status; for
+  confirmations content hash, one-time value and expiry.
+- Manipulation cases: altered mandate, order above the budget, confirmation reused for a changed
+  order, data contradicting the identity.
 
 ## Sources
 
