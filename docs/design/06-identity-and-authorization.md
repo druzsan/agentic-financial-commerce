@@ -246,6 +246,15 @@ of a mandate is enforced per provider; the customer agent keeps the overall view
 - **Confirmation per act is the step-up path:** an order above the budget, a sale not covered by
   the mandate or a warning produce an approval request in the wallet.
 
+Two consequences of the mandate being the customer's instrument, not the agent's:
+
+- **A case belongs to the customer, not to one mandate.** The customer can revoke a mandate or
+  issue a wider one at any time; the agent continues the same case with the new mandate. A
+  mandate of another customer is refused. The budget is counted per mandate.
+- **A waiting order is checked again when the agent repeats it.** If the mandate presented now
+  covers the order, it is executed and the approval request is withdrawn from the wallet. If
+  not, the same order keeps waiting with one request; repeating never asks the customer twice.
+
 ## Decision
 
 1. The EUDI Wallet is the base for identity, customer profile and mandate. eID and VideoIdent
