@@ -67,9 +67,22 @@ for agent endpoints as well.
 | The certificate is used only towards the wallet | The provider signs its agent-facing profile with the same certificate |
 | Licence data sits in separate registers without link to domains or keys | The registration references the supervisory licence, or supervisors publish registers that machines can read |
 | Agent software checks none of this | Agent frameworks verify provider profiles against the same trust list the wallets use |
+| Warnings about unlicensed firms are published as web pages | The register carries the current status: licence valid, restricted, withdrawn, warning issued |
 
 Result: one check replaces layers 2 and 3. Agent and customer rely on the same anchor, and the
 customer sees in the wallet the same provider the agent verified.
+
+### What the agent checks in 2030
+
+| Check | Question answered |
+| --- | --- |
+| Signature of the profile against the register | Does this endpoint belong to the registered company? |
+| Licence scope | Is the company allowed to keep depots and sell funds? |
+| Status | Is the licence valid today, is there a warning? |
+| Registered purpose | Does what the provider asks for match what it registered? |
+
+A mandate can refer to this check: "any provider that is verified and licensed for depot
+business" instead of a list of names, see [06](06-identity-and-authorization.md).
 
 Why this assumption is plausible: it needs no new institution. Registration, certificates and
 trust lists are being built for the wallet anyway; the step is to reuse them for a second purpose.
@@ -101,9 +114,9 @@ The prototype implements the assumed state of 2030.
 
 | Assumed mechanism | Stand-in in the prototype |
 | --- | --- |
-| Relying-party register with licence reference | Mock trust registry: LEI → name, licence status, domain, public key |
+| Relying-party register with licence reference and status | Mock trust register: LEI → name, licence scope and status, domain, public key |
 | Profile signed with the registered certificate | Provider profile signed with an Ed25519 key (JWS) |
-| Wallet shows the registered relying party | Mock wallet shows the provider name from the trust registry on the approval screen |
+| Wallet shows the registered relying party | Mock wallet shows the provider name from the trust register in approvals and notifications |
 
 The customer agent verifies the profile before it starts the session that handles personal data.
 A look-alike service with a copied profile and a foreign key fails this check in the demo.
