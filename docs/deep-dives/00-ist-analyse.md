@@ -124,7 +124,7 @@ Two observations (own assessment):
 | Data protection (DSGVO) | Purpose limitation and minimisation of personal data | All steps |
 | IT security (DORA) | Secure authentication, control of third-party ICT providers | Steps 5, 10 |
 
-Changes ahead (see [06](design/06-identity-and-authorization.md)): German EUDI Wallet from
+Changes ahead (see [06](06-identity-and-authorization.md)): German EUDI Wallet from
 02.01.2027, EU Anti-Money-Laundering Regulation from 10.07.2027.
 
 ## Friction points
@@ -161,9 +161,9 @@ are missing:
 3. A way for the customer to delegate authority with proof.
 4. A process interface that tells the agent what comes next and when a human is needed.
 
-These four gaps are the subject of the target concept, see [03](design/03-agent-interfaces.md),
-[07](design/07-provider-trust.md), [06](design/06-identity-and-authorization.md) and
-[05](design/05-human-intervention.md).
+These four gaps are the subject of the target concept, see [03](03-agent-interfaces.md),
+[07](07-provider-trust.md), [06](06-identity-and-authorization.md) and
+[05](05-human-intervention.md).
 
 ## Sources
 

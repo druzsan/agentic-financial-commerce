@@ -177,6 +177,8 @@ The work is time-boxed. Each step leaves a runnable state, so it can stop after 
 | Light and dark appearance | Light only |
 | Chats and wallet contents are stored durably | Kept in memory; they are gone when the customer-side services restart |
 | Keys in a hardware module, certificates from the register | Demo keys derived from fixed labels |
+| Pre-contractual and cost information delivered to the wallet before contract and order | Notifications after each act only |
+| Version of the rule set in every audit record | Rule identifiers and outcome only |
 
 ## The customer agent and its language model
 

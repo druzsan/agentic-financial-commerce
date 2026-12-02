@@ -4,13 +4,15 @@ Status: accepted · Related decisions: D-03, D-05, D-10, D-15
 
 ## Question
 
-What does the complete system on the side of the Fondsgesellschaft look like, how does it connect
-to the existing landscape, and where does it run?
+What is the system on the side of the Fondsgesellschaft made of, how does it connect to the
+existing landscape, and where does it run?
 
 ## Guiding principles
 
-1. **One onboarding core, many channels.** The agent channel is a new entry into the same
-   onboarding and order process that serves website, app and branch. No parallel shadow process.
+1. **Two planes, and decisions that are shared.** Finding and verifying a provider involves no
+   personal data and runs apart from opening a depot and buying. The agent channel has its own
+   processes; rules, mandates, evidence and identification are built so that every channel can
+   use the same ones.
 2. **Protocol-agnostic core, thin adapters.** Agent protocols change faster than regulation.
    Nothing in the core knows MCP, A2A or any other protocol.
 3. **No LLM on the transaction path.** State transitions and decisions are deterministic code and
@@ -20,102 +22,44 @@ to the existing landscape, and where does it run?
 5. **Evidence by construction.** Every step writes to an append-only audit trail.
 6. **Buy regulated commodities, build the differentiating core.**
 
-## Logical architecture
+## Structure
 
-```mermaid
-flowchart TB
-    subgraph Client["Customer side"]
-        CA[Customer agent]
-        W[EUDI Wallet / trusted approval UI]
-    end
+The structure of the provider side, its two stages and the two journeys through it are
+described in the [target architecture](../06-target-architecture.md). In short:
 
-    subgraph Edge["Edge"]
-        FD[WAF / CDN]
-        APIM[API gateway: rate limits, agent identity]
-    end
+- A **public plane** serves journey 1, finding and verifying: the offer service, without any
+  personal data.
+- A **transaction plane** serves journey 2, opening and buying: the agent channel in front,
+  the processes behind it.
+- **Rules, mandates and consent, evidence and identification** are modules of the agent core in
+  stage 1 and services for all channels in the target for 2030.
 
-    subgraph Adapters["Protocol adapters"]
-        MCP[MCP adapter]
-        A2A[A2A adapter]
-        REST[REST / OpenAPI]
-        FUT[future protocols]
-    end
-
-    subgraph Core["Agent gateway core (build)"]
-        DISC[Discovery and offer service<br/>public, read-only]
-        ONB[Onboarding orchestration]
-        ORD[Order service]
-        POL[Policy engine]
-        MAN[Consent and mandate service]
-        STEP[Step-up service]
-        CASE[Back-office case management]
-        AUD[(Audit and evidence store)]
-    end
-
-    subgraph ACL["Integration layer (anti-corruption layer)"]
-        I1[Depot system adapter]
-        I2[KYC / AML adapter]
-        I3[Partner and CRM adapter]
-        I4[Product data adapter]
-        I5[Document archive adapter]
-    end
-
-    subgraph Existing["Existing landscape"]
-        DEP[Depot / core banking system]
-        KYC[AML and screening system]
-        CRM[CRM, partner bank assignment]
-        PIM[Fund and product data]
-        DMS[Archive / DMS]
-        WEB[Website and app onboarding]
-    end
-
-    subgraph Trust["External trust services (buy)"]
-        IDV[Wallet verifier / ident provider]
-        QTSP[Trust service provider: QES, seals]
-        SCR[PEP and sanctions data]
-    end
-
-    CA --> FD --> APIM --> MCP & A2A & REST
-    MCP & A2A & REST & FUT --> DISC & ONB & ORD
-    WEB --> ONB
-    ONB & ORD --> POL
-    ONB & ORD --> MAN
-    ONB & ORD --> STEP
-    ONB --> CASE
-    ONB & ORD & POL & STEP & CASE --> AUD
-    STEP <--> W
-    STEP --> IDV & QTSP
-    ONB --> I1 & I2 & I3 & I5
-    ORD --> I1
-    DISC --> I4
-    I1 --> DEP
-    I2 --> KYC --> SCR
-    I3 --> CRM
-    I4 --> PIM
-    I5 --> DMS
-```
+This document covers what lies below that structure: components, persistence, workflow,
+security and deployment.
 
 ## Components
 
 | Component | Responsibility | Build / buy |
 | --- | --- | --- |
 | Edge | TLS, WAF, caching of public content, rate limits per agent identity | Buy (cloud service) |
-| Protocol adapters | Translate one agent protocol to core commands and back | Build (small) |
-| Discovery and offer service | Signed provider profile, products, fees, documents, performance data, simulations | Build |
-| Onboarding orchestration | Long-running case: steps, waiting for humans, timeouts, resumption | Build on Temporal |
-| Order service | Order preparation, cost disclosure, confirmation, execution | Build |
-| Policy engine | Decides `ALLOW`, step-up, review, hand-off, reject; versioned rules | Build rules, buy engine |
-| Consent and mandate service | Stores what the customer authorised, checks every agent action against it | Build |
-| Step-up service | Wallet presentation and signature requests, approval links, notifications | Build on bought trust services |
-| Back-office case management | Work queue for reviews, four-eyes approval | Reuse existing tool if present |
-| Audit and evidence store | Append-only, tamper-evident record of all events and signed artefacts | Build on bought storage |
-| Integration layer | Shields the core from the data models of existing systems | Build |
+| Offer service (public plane) | Signed provider profile, products, fees, documents, performance data, simulations | Build |
+| Agent channel | Protocol adapters: translate one agent protocol to commands of the core and back; callbacks of the wallet | Build (small) |
+| Processes | Depot opening and orders as long-running cases: steps, waiting for humans, timeouts, resumption | Build; on Temporal when a process needs it |
+| Rules | Decide `ALLOW`, step-up, review, hand-off, reject; versioned rules | Build the rule set; adopt an engine when other channels use it |
+| Mandates and consent | Stores what the customer authorised, checks every agent action against it | Build |
+| Identification | Wallet presentation and signature requests, approval requests, notifications | Buy the wallet verifier and the trust services; build the interface around them |
+| Evidence | Append-only, tamper-evident record of all events and signed artefacts | Build on bought storage |
+| Back office | Work queue for reviews, four-eyes approval | Reuse existing tool if present |
+| Integration layer | Shields both planes from the data models of existing systems | Build |
 
-## Two traffic classes
+Why each component is built, bought or reused, with which product, and what of the prototype
+has to change before production: [target architecture](../06-target-architecture.md).
 
-The public and the transactional surface behave differently and are separated on purpose:
+## Two planes, two kinds of traffic
 
-| | Public surface | Transactional surface |
+The two planes behave differently and are separated on purpose:
+
+| | Public plane | Transaction plane |
 | --- | --- | --- |
 | Content | Provider profile, products, fees, documents, performance, simulations | Cases, orders, step-ups |
 | Authentication | None, optionally agent identity for rate limits | Bound to a case and to customer authorisation |
@@ -220,6 +164,7 @@ stores the current state in PostgreSQL.
 | Personal data | Enters through the wallet or a trusted page, not through agent tools; encrypted at rest; field-level access in the back office |
 | Keys | Signing keys in a hardware security module; no secrets in containers |
 | Network | Only the edge is public; core, database and integration layer in a private network |
+| Internet-facing parts | The agent channel holds no data and no key; the public plane has no path to personal data |
 | Abuse | Rate limits per agent identity; anomaly rules feed the policy engine |
 | Evidence | Append-only, hash-chained audit trail; signed artefacts in immutable storage |
 | Third parties | Every bought service behind an own interface, so it can be replaced |
@@ -232,14 +177,14 @@ The architecture should not be more complex than the first use case needs.
 | --- | --- |
 | Edge with rate limits | Second and third protocol adapter |
 | One protocol adapter | Further mandate scopes, for example sales |
-| Discovery and offer service | Temporal (a state machine is enough for the first linear process) |
-| Onboarding and order logic with policy rules | Event streaming to other systems |
-| Step-up service | Shared platform features for partner banks |
-| Audit store | |
+| Public plane with the offer service | Temporal (a state machine is enough for the first linear process) |
+| Processes for depot opening and orders, with the rules | Event streaming to other systems |
+| Mandates and consent, identification through the wallet | Decision services for other channels; platform features for partner banks |
+| Evidence | |
 | Integration with depot system and screening | |
 
-Scaling follows the two traffic classes above: the public surface scales out behind a cache, the
-transactional surface is small and scales with the database.
+Scaling follows the two planes: the public plane scales out behind a cache, the transaction
+plane is small and scales with the database.
 
 ## Deployment sketch on Azure
 
@@ -255,8 +200,10 @@ transactional surface is small and scales with the database.
 | Observability | Azure Monitor, Application Insights, OpenTelemetry |
 | Regions | Germany West Central, second EU region for disaster recovery |
 
-The prototype mirrors this with Docker Compose: one container per deployable unit, so the step to
-Container Apps is a configuration change, not a redesign.
+The choice of the platform and its alternatives are in the
+[target architecture](../06-target-architecture.md). The prototype runs the same
+software with Docker Compose; before production its one gateway process is split into the
+units of the two planes.
 
 ## Left open on purpose
 

@@ -8,7 +8,7 @@ regulated financial products. This repository answers the question what a fund c
 build so that such agents can find it, trust it, open a depot and buy a fund, without breaking
 regulation and without bypassing the people who have to decide.
 
-**Status:** analysis and design are documented. Three providers and a look-alike run end to end
+**Status:** analysis and concept are documented in [docs/](docs/README.md). Three providers and a look-alike run end to end
 in Docker Compose: gateways with MCP and PostgreSQL, mocked wallet and registers, a customer
 agent that finds, verifies and compares the providers, opens a depot and buys, and a user
 interface with five views. With an API key the agent understands free language through a
@@ -18,17 +18,17 @@ language model; without one it maps requests to its actions by keywords.
 
 | Step | Question | Result | Document |
 | --- | --- | --- | --- |
-| 1 | How is a depot opened today? | Eleven steps built for a human at a screen; four things are missing for agents | [Ist-Analyse](docs/ist-analyse.md) |
-| 2 | Who is the client? | Fund company with own depots and a network of partner banks | [Client archetype](docs/design/01-client-archetype.md) |
-| 3 | How does an agent reach the provider? | Protocol-neutral core with thin adapters, MCP first; signed machine-readable content instead of an own chatbot | [Agent interfaces](docs/design/03-agent-interfaces.md) |
-| 4 | How does the agent know the provider is real? | Verification against a trust register, visible to the customer in the wallet | [Provider trust](docs/design/07-provider-trust.md) |
-| 5 | How does the customer hand over authority? | A mandate with explicit limits, signed once in the EUDI Wallet | [Identity and authorisation](docs/design/06-identity-and-authorization.md) |
-| 6 | How much may the agent do? | Everything inside the mandate; everything else returns to the customer | [Autonomy levels](docs/design/04-autonomy-levels.md) |
-| 7 | When must a human step in, and who notices? | Deterministic rules on the provider side; three human roles | [Human intervention](docs/design/05-human-intervention.md) |
-| 8 | Where does advice happen? | Not in the agent channel of the provider; hand-off to an advisor | [Advice boundary](docs/design/02-advice-boundary.md) |
-| 9 | What does the system look like? | One onboarding core for all channels, integration layer, Azure | [Architecture](docs/design/08-provider-architecture.md) |
-| 10 | What does it mean for the business? | Options for partner banks and for payments to agent providers | [Business questions](docs/design/09-business-model.md) |
-| 11 | What is built? | Three fictional providers, a customer agent, mocked wallet and registers | [Prototype scope](docs/design/10-prototype-scope.md) |
+| 1 | How is a depot opened today? | Eleven steps built for a human at a screen; four things are missing for agents | [Ist-Analyse](docs/01-ist-analyse.md) |
+| 2 | Who is the client? | Fund company with own depots and a network of partner banks | [Client archetype](docs/deep-dives/01-client-archetype.md) |
+| 3 | How does an agent reach the provider? | Protocol-neutral core with thin adapters, MCP first; signed machine-readable content instead of an own chatbot | [Target concept](docs/02-target-concept.md), [agent interfaces](docs/deep-dives/03-agent-interfaces.md) |
+| 4 | How does the agent know the provider is real? | Verification against a trust register, visible to the customer in the wallet | [Identity and security](docs/04-identity-and-security.md), [provider trust](docs/deep-dives/07-provider-trust.md) |
+| 5 | How does the customer hand over authority? | A mandate with explicit limits, signed once in the EUDI Wallet | [Identity and security](docs/04-identity-and-security.md), [legal view](docs/03-legal-view.md) |
+| 6 | How much may the agent do? | Everything inside the mandate; everything else returns to the customer | [Target concept](docs/02-target-concept.md), [autonomy levels](docs/deep-dives/04-autonomy-levels.md) |
+| 7 | When must a human step in, and who notices? | Deterministic rules on the provider side; three human roles | [Scenarios](docs/05-scenarios.md), [human intervention](docs/deep-dives/05-human-intervention.md) |
+| 8 | Where does advice happen? | Not in the agent channel of the provider; hand-off to an advisor | [Legal view](docs/03-legal-view.md), [advice boundary](docs/deep-dives/02-advice-boundary.md) |
+| 9 | What does the system look like? | A public plane to be found and verified, a transaction plane to open and buy; decisions shared with all channels by 2030 | [Target architecture](docs/06-target-architecture.md) |
+| 10 | What does it mean for the business? | Options for partner banks and for payments to agent providers | [Business questions](docs/deep-dives/09-business-model.md) |
+| 11 | What is built? | Three fictional providers, a customer agent, mocked wallet and registers | [Scenarios](docs/05-scenarios.md), [prototype scope](docs/deep-dives/10-prototype-scope.md) |
 
 All decisions with options, criteria and what could overturn them: [decision log](docs/decision-log.md).
 What the work assumes: [assumptions](docs/assumptions.md).
@@ -60,7 +60,7 @@ offer a portfolio simulation; Rot Invest publishes its conditions only. All figu
 
 | Path | Content |
 | --- | --- |
-| `docs/` | Analysis, design documents, decision log, assumptions |
+| `docs/` | Six core documents, decision log, assumptions and deep dives; start at [docs/README.md](docs/README.md) |
 | `src/artefacts/` | Signed artefacts shared by wallet, agent and provider: mandate, agent proof, confirmation |
 | `src/gateway/domain/` | Processes as state machines, policy engine with the rule set, audit trail |
 | `src/gateway/application/` | Use cases: authorisation, depot opening, orders |
