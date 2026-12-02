@@ -1,0 +1,80 @@
+{
+  "provider": {
+    "id": "DEMO00GRAUBROKER0001",
+    "name": "Grau Broker",
+    "colour": "#6b7280",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100003"
+  },
+  "about": {
+    "summary": "Grau Broker ist ein digitaler Broker ohne Filialen. Seit 2015 bietet er Depots für Indexfonds zu niedrigen Kosten an; Beratung gibt es nicht. Eigene Fonds legt Grau Broker nicht auf.",
+    "founded": 2015,
+    "customers_million": "1.1",
+    "assets_billion_eur": "25",
+    "client_groups": "Privatanleger",
+    "partner_banks": null
+  },
+  "depot_models": [
+    {
+      "id": "graudepot",
+      "name": "GrauDepot",
+      "description": "Kostenloses Depot für Indexprodukte.",
+      "opening_fee": "0.00",
+      "yearly_fee": "0.00"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden ausgeschüttet.",
+      "ter": "0.20",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "78000"
+    },
+    {
+      "isin": "XX0000000002",
+      "name": "Trackwell MSCI World UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden wieder angelegt.",
+      "ter": "0.12",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "21000"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "risk_indicator": 5,
+      "description": "Indexfonds, der den MSCI Emerging Markets nachbildet: rund 1.200 Unternehmen aus 24 Schwellenländern. Erträge werden ausgeschüttet.",
+      "ter": "0.18",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "23000"
+    },
+    {
+      "isin": "XX0000000004",
+      "name": "Trackwell MSCI Emerging Markets UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "risk_indicator": 5,
+      "description": "Indexfonds, der den MSCI Emerging Markets nachbildet: rund 1.200 Unternehmen aus 24 Schwellenländern. Erträge werden wieder angelegt.",
+      "ter": "0.25",
+      "buy_cost": "0.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "6400"
+    }
+  ]
+}

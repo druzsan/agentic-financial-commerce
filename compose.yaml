@@ -1,0 +1,129 @@
+# The same image runs every Python service; the command and the environment decide what it is.
+# A service counts as started only when it answers, so that whatever depends on it can use it.
+x-python: &python
+  image: agentic-financial-commerce:local
+  build: .
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen("http://localhost:8000/health")
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+# A gateway: migrate its database, load its price files, then serve.
+x-gateway: &gateway
+  <<: *python
+  command: >
+    sh -c "alembic upgrade head &&
+           python -m gateway.initialise &&
+           exec uvicorn gateway.app:create_app --factory --host 0.0.0.0 --port 8000"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    mocks:
+      condition: service_healthy
+
+x-gateway-environment: &gateway-environment
+  GATEWAY_PRICES_DIR: /app/seed/prices
+  GATEWAY_MOCKS_URL: http://mocks:8000
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432" # for the integration tests; the gateways use the internal network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  # Wallet, trust register, directory, screening and depot system: everything outside the gateways.
+  mocks:
+    <<: *python
+    command: uvicorn mocks.app:create_app --factory --host 0.0.0.0 --port 8000
+    environment:
+      MOCKS_REGISTER_FILE: /app/seed/register.json
+      MOCKS_DIRECTORY_FILE: /app/seed/directory.json
+    ports:
+      - "8100:8000"
+
+  gateway-blau:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/blau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/blau
+      GATEWAY_PUBLIC_URL: http://gateway-blau:8000
+    ports:
+      - "8001:8000"
+
+  gateway-rot:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/rot.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rot
+      GATEWAY_PUBLIC_URL: http://gateway-rot:8000
+    ports:
+      - "8002:8000"
+
+  gateway-grau:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/grau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/grau
+      GATEWAY_PUBLIC_URL: http://gateway-grau:8000
+    ports:
+      - "8003:8000"
+
+  # A look-alike: the same software and a copy of Blau Invest's data, run by someone who does
+  # not hold Blau Invest's key and is not in the trust register.
+  lookalike:
+    <<: *gateway
+    environment:
+      <<: *gateway-environment
+      GATEWAY_SEED_FILE: /app/seed/blau.json
+      GATEWAY_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/lookalike
+      GATEWAY_PUBLIC_URL: http://lookalike:8000
+      GATEWAY_SIGNING_KEY_LABEL: not-blau-invest
+
+  # The customer's agent, serving the chat view. With OPENAI_API_KEY in the file .env it
+  # understands free language; without it, it maps requests to actions by keywords.
+  # The same agent as a scripted run:  make demo
+  agent:
+    <<: *python
+    command: uvicorn customer_agent.service:create_app --factory --host 0.0.0.0 --port 8000
+    environment:
+      MOCKS_URL: http://mocks:8000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AGENT_MODEL: ${AGENT_MODEL:-}
+      PYDANTIC_AI_NO_BANNER: "1"
+    depends_on:
+      gateway-blau:
+        condition: service_healthy
+      gateway-rot:
+        condition: service_healthy
+      gateway-grau:
+        condition: service_healthy
+      lookalike:
+        condition: service_healthy
+    ports:
+      - "8200:8000"
+
+  # The user interface. It runs in the browser and reaches the services through the published ports.
+  ui:
+    build: ./ui
+    depends_on:
+      agent:
+        condition: service_healthy
+    ports:
+      - "8080:80"

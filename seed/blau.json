@@ -1,0 +1,103 @@
+{
+  "provider": {
+    "id": "DEMO00BLAUINVEST0001",
+    "name": "Blau Invest",
+    "colour": "#1f4e9c",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100001"
+  },
+  "about": {
+    "summary": "Blau Invest ist die Fondsgesellschaft eines genossenschaftlichen Bankenverbunds. Seit 1956 verwaltet sie Vermögen für Privatanleger und institutionelle Kunden und ist für aktiv gemanagte Aktien-, Misch- und Immobilienfonds bekannt. Beratung vor Ort bieten rund 700 Partnerbanken.",
+    "founded": 1956,
+    "customers_million": "5.2",
+    "assets_billion_eur": "480",
+    "client_groups": "Privatanleger, Pensionskassen, Stiftungen und Versicherungen",
+    "partner_banks": 700
+  },
+  "depot_models": [
+    {
+      "id": "blaudepot",
+      "name": "BlauDepot",
+      "description": "Fondsdepot für eigene Fonds und Indexprodukte.",
+      "opening_fee": "0.00",
+      "yearly_fee": "12.00"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000101",
+      "name": "BlauGlobal",
+      "issuer": "Blau Invest",
+      "product_class": "managed_equity_fund",
+      "risk_indicator": 4,
+      "description": "Aktiv gemanagter Aktienfonds, der weltweit in rund 80 Unternehmen investiert. Der Schwerpunkt liegt auf etablierten Unternehmen aus Industrieländern; Erträge werden ausgeschüttet.",
+      "ter": "1.45",
+      "buy_cost": "5.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "14200"
+    },
+    {
+      "isin": "XX0000000102",
+      "name": "BlauBalance",
+      "issuer": "Blau Invest",
+      "product_class": "mixed_fund",
+      "risk_indicator": 3,
+      "description": "Mischfonds, der je etwa zur Hälfte in Aktien und in Anleihen aus aller Welt investiert. Das Fondsmanagement passt die Gewichtung der Marktlage an.",
+      "ter": "1.30",
+      "buy_cost": "3.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "6800"
+    },
+    {
+      "isin": "XX0000000103",
+      "name": "BlauImmo Deutschland",
+      "issuer": "Blau Invest",
+      "product_class": "real_estate_fund",
+      "risk_indicator": 2,
+      "description": "Offener Immobilienfonds mit Büro-, Handels- und Wohngebäuden in deutschen Großstädten. Anteile können erst nach einer Mindesthaltedauer von 24 Monaten und mit 12 Monaten Kündigungsfrist zurückgegeben werden.",
+      "ter": "0.95",
+      "buy_cost": "5.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "12500"
+    },
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden ausgeschüttet.",
+      "ter": "0.20",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "78000"
+    },
+    {
+      "isin": "XX0000000002",
+      "name": "Trackwell MSCI World UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden wieder angelegt.",
+      "ter": "0.12",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "21000"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "risk_indicator": 5,
+      "description": "Indexfonds, der den MSCI Emerging Markets nachbildet: rund 1.200 Unternehmen aus 24 Schwellenländern. Erträge werden ausgeschüttet.",
+      "ter": "0.18",
+      "buy_cost": "0.50",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "23000"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "provider": {
+    "id": "DEMO00ROTINVEST00001",
+    "name": "Rot Invest",
+    "colour": "#c0392b",
+    "supervisor": "BaFin",
+    "register_number": "DEMO-100002"
+  },
+  "about": {
+    "summary": "Rot Invest ist das Wertpapierhaus eines öffentlich-rechtlichen Bankenverbunds. Seit 1918 legt das Haus Fonds auf, heute für rund 5,5 Millionen Depotkunden, vom weltweiten Aktienfonds bis zum Immobilienfonds. Ansprechpartner vor Ort sind rund 350 Partnerinstitute.",
+    "founded": 1918,
+    "customers_million": "5.5",
+    "assets_billion_eur": "410",
+    "client_groups": "Privatanleger, Kommunen, Versorgungswerke und Unternehmen",
+    "partner_banks": 350
+  },
+  "simulation": false,
+  "depot_models": [
+    {
+      "id": "rotdepot",
+      "name": "RotDepot",
+      "description": "Fondsdepot für Fonds, Indexprodukte und Zertifikate.",
+      "opening_fee": "0.00",
+      "yearly_fee": "12.50"
+    }
+  ],
+  "products": [
+    {
+      "isin": "XX0000000201",
+      "name": "Rot-Weltchampions",
+      "issuer": "Rot Invest",
+      "product_class": "managed_equity_fund",
+      "risk_indicator": 4,
+      "description": "Aktiv gemanagter Aktienfonds mit weltweit rund 50 Unternehmen, die in ihrer Branche führend sind. Der Schwerpunkt liegt auf Wachstumsunternehmen; Erträge werden wieder angelegt.",
+      "ter": "1.48",
+      "buy_cost": "3.75",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "9300"
+    },
+    {
+      "isin": "XX0000000202",
+      "name": "RotFonds Deutschland",
+      "issuer": "Rot Invest",
+      "product_class": "managed_equity_fund",
+      "risk_indicator": 5,
+      "description": "Aktiv gemanagter Aktienfonds, der in deutsche Unternehmen investiert, überwiegend in Werte aus DAX und MDAX. Erträge werden ausgeschüttet.",
+      "ter": "1.42",
+      "buy_cost": "5.26",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "4100"
+    },
+    {
+      "isin": "XX0000000203",
+      "name": "Rot-Immobilien Europa",
+      "issuer": "Rot Invest",
+      "product_class": "real_estate_fund",
+      "risk_indicator": 2,
+      "description": "Offener Immobilienfonds mit Gewerbeimmobilien in europäischen Metropolen, überwiegend Büro und Logistik. Anteile können erst nach einer Mindesthaltedauer von 24 Monaten und mit 12 Monaten Kündigungsfrist zurückgegeben werden.",
+      "ter": "1.05",
+      "buy_cost": "5.26",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "16900"
+    },
+    {
+      "isin": "XX0000000204",
+      "name": "Rot MSCI World UCITS ETF",
+      "issuer": "Rot Invest",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds von Rot Invest, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden wieder angelegt.",
+      "ter": "0.30",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "2900"
+    },
+    {
+      "isin": "XX0000000001",
+      "name": "Indexa MSCI World UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI World",
+      "risk_indicator": 4,
+      "description": "Indexfonds, der den MSCI World nachbildet: rund 1.400 große und mittelgroße Unternehmen aus 23 Industrieländern. Erträge werden ausgeschüttet.",
+      "ter": "0.20",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "78000"
+    },
+    {
+      "isin": "XX0000000003",
+      "name": "Indexa MSCI Emerging Markets UCITS ETF",
+      "issuer": "Indexa",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "risk_indicator": 5,
+      "description": "Indexfonds, der den MSCI Emerging Markets nachbildet: rund 1.200 Unternehmen aus 24 Schwellenländern. Erträge werden ausgeschüttet.",
+      "ter": "0.18",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "23000"
+    },
+    {
+      "isin": "XX0000000004",
+      "name": "Trackwell MSCI Emerging Markets UCITS ETF",
+      "issuer": "Trackwell",
+      "product_class": "index_fund",
+      "tracked_index": "MSCI Emerging Markets",
+      "risk_indicator": 5,
+      "description": "Indexfonds, der den MSCI Emerging Markets nachbildet: rund 1.200 Unternehmen aus 24 Schwellenländern. Erträge werden wieder angelegt.",
+      "ter": "0.25",
+      "buy_cost": "1.00",
+      "sell_cost": "0.00",
+      "fund_volume_million_eur": "6400"
+    }
+  ]
+}
